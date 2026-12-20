@@ -1,0 +1,11 @@
+command:
+  - streamlit
+  - run
+  - app.py
+env:
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  - name: KP_CATALOG
+    value: workspace
+  - name: KP_SCHEMA
+    value: krishipulse

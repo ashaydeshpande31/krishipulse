@@ -1,0 +1,6 @@
+streamlit
+altair
+pandas
+pyarrow
+databricks-sql-connector
+databricks-sdk
