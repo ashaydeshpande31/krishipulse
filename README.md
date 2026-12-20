@@ -1,67 +1,66 @@
-# Bulk WhatsApp Messenger
+# 🌾 KrishiPulse
 
-Upload a list of phone numbers, write one message, and send it to everyone. No saving numbers one by one.
+**Mandi price forecasts and sell/wait suggestions for farmers in the Amravati region, in English and Marathi.**
+Built on Databricks for the Databricks User Group Amravati *Open Source Challenge*, developed with **IBM Bob**.
 
-## The problem i faced
+![license](https://img.shields.io/badge/license-MIT-green)
 
-My senior gave me a big list of mobile numbers and said "send this message to all of them on WhatsApp".
-The normal way is to save every number in the phone first, then send the message one by one. For hundreds of students this takes hours and its very boring.
+## Why
+Cotton, soybean and tur farmers around Amravati sell into volatile mandi markets, usually with only today's price to go on. KrishiPulse shows recent trends, a 7-day forecast with an uncertainty band, and a plain-language suggestion (**wait / hold / sell soon**) in English or Marathi, and compares nearby mandis.
 
-## My solution
+## How it works
 
-I built a small web app that runs on my own computer.
-
-1. Upload a file with the numbers (CSV, Excel, PDF, or even a photo / screenshot of the list).
-2. Check the numbers. The app cleans them, removes duplicates and shows the wrong ones.
-3. Write the message. You can use `{name}` to personalise it and attach an image or PDF.
-4. Send. Messages go out slowly, one by one, and you can watch it live.
-
-## Features
-
-- Reads CSV, Excel, PDF and photos (OCR), with a table to fix any mistake before sending
-- Or just type the numbers yourself
-- Removes duplicates and invalid numbers
-- Personal messages with `{name}`
-- Sends slowly, with a daily limit and a warm-up, so the number is less likely to get restricted
-- Pause, resume and retry failed messages
-- Anyone who replies STOP is never messaged again
-- Live progress and Excel / CSV reports
-- Privacy page: blur names and numbers, auto-lock, delete all data
-- Everything stays on your computer. No tracking, no cloud
-
-## Safety (please read)
-
-This tool uses the unofficial WhatsApp Web method (you scan a QR code). WhatsApp does not allow automation, so your number **can get restricted**.
-
-- Use a spare number, not your main one
-- Message only people who agreed to hear from you
-- Keep the daily limit low (default is 30)
-
-For a big public service use the official WhatsApp Business Cloud API instead. This app supports that too (`PROVIDER=cloud`).
-
-## How to download and run
-
-You need [Node.js](https://nodejs.org) (version 22.5 or newer) and Google Chrome.
-
-```bash
-git clone https://github.com/ashaydeshpande31/bulk-whatsapp-messenger.git
-cd bulk-whatsapp-messenger
-npm install
-copy .env.example .env
-npm start
+```
+Agmarknet CSV ─► 01_ingest_clean ─► Delta: prices_clean
+                                        │
+              02_forecast_mlflow ◄──────┘   back-tests 3 models per crop×mandi,
+                    │                        picks the best, logs runs to MLflow
+                    ▼
+        Delta: forecasts, model_scores, forecast_facts
+                    │
+              03_advisory_llm  ── Databricks Foundation Model → EN + MR summaries
+                    ▼
+              Delta: advisories ─► Databricks App (Streamlit)
 ```
 
-Then:
+| Databricks feature | Where it is used |
+|---|---|
+| Unity Catalog volume + Delta tables | raw CSV storage, `prices_clean`, `forecasts`, `advisories` |
+| Serverless notebooks + Git folder | `notebooks/` run straight from this repo |
+| MLflow | one parent run + one nested run per crop/mandi: params, per-model back-test MAPE |
+| Foundation Model API | farmer-friendly English and Marathi summaries (falls back to templates) |
+| SQL warehouse + Databricks Apps | `app/` reads the Delta tables and serves the UI |
 
-1. Open `.env` and set a long `API_KEY` (any password, 16+ letters). Set `PUPPETEER_EXECUTABLE_PATH` to your Chrome if needed.
-2. Open http://localhost:4000 and enter the API key.
-3. Go to **Connection** and scan the QR code with WhatsApp (Linked devices).
-4. Click **New campaign** and send.
+**Models** (in `src/kp_core.py`, pure pandas/numpy): naive, 7-day moving average, damped linear trend. Each crop/mandi pair is back-tested with rolling-origin validation and the lowest-MAPE model is used. The suggestion thresholds are ±2% expected change over 7 days.
 
-To try it without sending anything, set `PROVIDER=mock` in `.env` (demo mode).
+## Quick start (local, no Databricks needed)
 
-## Tech
+```bash
+pip install -r requirements-dev.txt
+python scripts/generate_sample_data.py      # synthetic Amravati-region prices
+python scripts/build_demo_assets.py         # creates app/demo_*.csv
+python -m pytest -q tests                   # 14 tests
+cd app && streamlit run app.py
+```
 
-Node.js, Express, SQLite, whatsapp-web.js, Tesseract OCR, plain JavaScript dashboard (no build step).
+## Run on Databricks (Free Edition)
+1. In your workspace: **Workspace → Create → Git folder**, paste this repo URL.
+2. **Catalog → workspace → create schema `krishipulse`**, open Volumes → create volume `raw`, and upload your CSV (`data/sample_prices.csv` or a real Agmarknet export).
+3. Run `notebooks/01_ingest_clean`, then `02_forecast_mlflow`, then `03_advisory_llm` (serverless compute). Set the `csv_name` widget in notebook 01 to your file name; set the `endpoint` widget in notebook 03 to a chat model listed under **Serving**.
+4. **Compute → Apps → Create app** (custom), add a **SQL warehouse** resource with key `sql-warehouse`, point the app to the `app/` folder of the Git folder, and deploy.
 
-Run the tests with `npm test`.
+> Free Edition limits: serverless only, up to 3 apps, and apps auto-stop after 24 hours, so restart the app before a demo.
+
+## Data
+- **Real data:** download daily commodity price reports from Agmarknet (agmarknet.gov.in) for Maharashtra markets and the crops you want. Any CSV with columns like `Arrival_Date, Market, Commodity, Modal_Price` works; headers are auto-mapped by `normalize_columns`. Aim for at least 1 year of daily history per market.
+- **Synthetic data:** `scripts/generate_sample_data.py` makes realistic but **fake** prices for development. Do not present synthetic numbers as real market prices.
+
+## Limitations
+- Short-horizon statistical forecasts only; they cannot foresee policy changes, weather shocks or MSP announcements.
+- Output is an indicative estimate, **not financial advice**.
+
+## Built with IBM Bob
+See [`docs/BOB_USAGE.md`](docs/BOB_USAGE.md) for how Bob was used at each stage, with screenshots in `docs/screenshots/`.
+
+## License
+MIT, see [LICENSE](LICENSE).
