@@ -14,3 +14,5 @@ __pycache__/
 .env.*
 .venv/
 .pytest_cache/
+
+!.env.example
