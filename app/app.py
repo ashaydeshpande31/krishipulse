@@ -253,7 +253,7 @@ with st.expander(t["help_title"]):
 pair_scores = for_pair(scores, crop, mandi, horizon)
 if not pair_scores.empty:
     with st.expander(t["compare_models"]):
-        st.dataframe(comparison_table(pair_scores[pair_scores["eligible"].astype(bool)], t),
+        st.dataframe(comparison_table((pair_scores[pair_scores["eligible"].astype(bool)] if "eligible" in pair_scores.columns else pair_scores), t),
                      hide_index=True, width="stretch")
         st.caption(t["model_note"])
 
