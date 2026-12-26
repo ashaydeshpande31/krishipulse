@@ -19,7 +19,8 @@ NAV = [("views/dashboard.py", "dashboard", "Dashboard", "डॅशबोर्�
        ("views/arrivals.py", "arrivals", "Arrival Analytics", "आवक विश्लेषण", "🚚"),
        ("views/profile.py", "profile", "Farmer Profile", "शेतकरी प्रोफाइल", "👤"),
        ("views/assistant.py", "assistant", "AI Assistant", "एआय सहाय्यक", "💬"),
-       ("views/alerts.py", "alerts", "Alerts", "सूचना", "🔔")]
+       ("views/alerts.py", "alerts", "Alerts", "सूचना", "🔔"),
+       ("views/whatsapp.py", "whatsapp", "WhatsApp Assistant", "व्हॉट्सअ‍ॅप सहाय्यक", "📲")]
 pages = [st.Page(path, title=(mr if lang == ui.MR else en), icon=icon, url_path=url, default=(url == "dashboard"))
          for path, url, en, mr, icon in NAV]
 st.navigation(pages).run()

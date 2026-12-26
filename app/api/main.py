@@ -1,0 +1,99 @@
+"""KrishiPulse API (FastAPI).  Run from the repository root:  uvicorn api.main:create_app --factory --port 8000
+
+Endpoints
+  GET  /health                          liveness
+  GET  /webhook/whatsapp                Meta webhook verification (hub.challenge)
+  POST /webhook/whatsapp                incoming messages and delivery statuses (signature required)
+  GET  /admin/usage                     usage vs allowance, queue and failures (X-Admin-Token)
+  POST /admin/recover                   answer queued questions if the guardian allows (X-Admin-Token)
+  POST /admin/alerts/run                evaluate and send due alerts (X-Admin-Token)
+
+Credentials come only from environment variables (.env is never committed). With WA_LIVE_SEND unset,
+replies are recorded as DRY_RUN and nothing is sent to Meta.
+"""
+from __future__ import annotations
+
+import hmac
+from datetime import datetime, timezone
+
+from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request, Response
+
+from . import whatsapp  # noqa: F401  (also puts app/ and src/ on sys.path via api/__init__)
+from .whatsapp import admin as adm
+from .whatsapp.client import make_client
+from .whatsapp.config import Settings
+from .whatsapp.guardian import Guardian
+from .whatsapp.intelligence import IntelligenceService
+from .whatsapp.processor import Processor
+from .whatsapp.proactive import send_alerts, send_summaries
+from .whatsapp.recovery import recover_queue
+from .whatsapp.store import Store
+from .whatsapp.webhook import parse_payload, verify_challenge, verify_signature
+
+MAX_BODY = 1_000_000
+
+
+def _now():
+    return datetime.now(timezone.utc)
+
+
+def create_app(settings: Settings | None = None, client=None, bundle_loader=None) -> FastAPI:
+    settings = settings or Settings.from_env()
+    store = Store(settings.db_path, settings.phone_salt)
+    service = IntelligenceService(store, bundle_loader)
+    proc = Processor(settings, store, client or make_client(settings), service.respond, Guardian(settings, store))
+    app = FastAPI(title="KrishiPulse API", docs_url=None, redoc_url=None)
+    app.state.settings, app.state.store, app.state.proc, app.state.service = settings, store, proc, service
+
+    def need_admin(token: str | None):
+        if not settings.admin_token or not token or not hmac.compare_digest(token, settings.admin_token):
+            raise HTTPException(status_code=401, detail="admin token required")
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok", "mode": adm.connection(settings)["mode"]}
+
+    @app.get("/webhook/whatsapp")
+    def verify(request: Request):
+        challenge = verify_challenge(dict(request.query_params), settings.verify_token)
+        if challenge is None:
+            raise HTTPException(status_code=403, detail="verification failed")
+        return Response(content=challenge, media_type="text/plain")
+
+    def _process(body: bytes):
+        import json
+        try:
+            batch = parse_payload(json.loads(body))
+        except ValueError:
+            return
+        proc.handle_batch(batch, _now())
+
+    @app.post("/webhook/whatsapp")
+    async def incoming(request: Request, background: BackgroundTasks,
+                       x_hub_signature_256: str | None = Header(default=None)):
+        body = await request.body()
+        if len(body) > MAX_BODY:
+            raise HTTPException(status_code=413, detail="payload too large")
+        if not settings.allow_unsigned and not verify_signature(body, x_hub_signature_256, settings.app_secret):
+            raise HTTPException(status_code=403, detail="bad signature")
+        background.add_task(_process, body)  # answer Meta fast; duplicates are ignored by message id
+        return {"status": "received"}
+
+    @app.get("/admin/usage")
+    def usage(x_admin_token: str | None = Header(default=None)):
+        need_admin(x_admin_token)
+        return adm.snapshot(settings, store, _now())
+
+    @app.post("/admin/recover")
+    def recover(x_admin_token: str | None = Header(default=None)):
+        need_admin(x_admin_token)
+        return recover_queue(proc, service.respond, _now())
+
+    @app.post("/admin/alerts/run")
+    def alerts(x_admin_token: str | None = Header(default=None)):
+        need_admin(x_admin_token)
+        b = service.bundle()
+        return {"alerts": send_alerts(proc, b, _now()), "summaries": send_summaries(proc, b, _now())}
+
+    return app
+

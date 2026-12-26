@@ -24,3 +24,7 @@
 - [ ] MLflow experiment with nested runs and MAPE metrics
 - [ ] Foundation Model endpoint used in notebook 03 (or note that the template fallback ran)
 - [ ] Databricks App running, with the URL in the README
+
+## WhatsApp assistant: who did what (honest split)
+- **IBM Bob:** the foundation (webhook, store, free allowance guardian, sender, STT hook, `docs/WHATSAPP_PLAN.md`) and 95 mocked tests. Commit `de4257f`. Add your Bob screenshots for these two sessions to the table above.
+- **Claude (not Bob):** question answering, recovery, alerts, admin page, FastAPI service, simulation, their tests and `docs/WHATSAPP_SETUP.md`.

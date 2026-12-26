@@ -33,3 +33,8 @@ Mean MAE 38.5, mean RMSE 50.0, mean MAPE 0.59%. **RMSE gain over naive: mean 0.3
 5. Fill `docs/BOB_USAGE.md` with your Bob screenshots.
 6. Record the demo video.
 7. In the form, describe Bob and Claude use exactly as in `docs/CLAUDE_BUILD_LOG.md`. Tick the MIT and individual-work boxes only if true.
+
+## WhatsApp assistant
+- Verified: signature check, duplicate webhooks ignored, no Meta call once the allowance is used, queued messages answered once on recovery, no phone numbers or secrets in admin output, `app/api` matches `api`.
+- Not verified: real Meta API, current Meta pricing, voice notes, Marathi wording by a native speaker.
+- Status wording to use: "built and tested with a mocked Meta API, not connected to a live number".

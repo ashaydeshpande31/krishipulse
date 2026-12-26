@@ -17,3 +17,6 @@ This project used two AI tools. This page says who did what.
 - No fake prices, distances, weather or arrivals. Missing data is shown as unavailable.
 - Synthetic data is labelled everywhere.
 - Anything not run is marked "prepared" or "not verified" in `docs/FINAL_AUDIT.md`.
+
+## WhatsApp assistant (Dec 2026)
+Claude built the bridge from Bob's WhatsApp foundation to the app's data (`api/whatsapp/intelligence.py`), queue recovery, proactive alerts and summaries, admin helpers, a simulation, a FastAPI service, and the "WhatsApp Assistant" page. Checked with mocked Meta tests (server, admin, recovery, intelligence, page). Not run against real Meta.

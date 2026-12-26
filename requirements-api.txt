@@ -1,0 +1,4 @@
+# Service that receives the Meta webhook (api/main.py). Not needed by the Databricks App.
+fastapi
+uvicorn
+requests
