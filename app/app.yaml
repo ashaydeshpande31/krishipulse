@@ -1,7 +1,7 @@
 command:
   - streamlit
   - run
-  - app.py
+  - main.py
 env:
   - name: DATABRICKS_WAREHOUSE_ID
     valueFrom: sql-warehouse
@@ -9,3 +9,5 @@ env:
     value: workspace
   - name: KP_SCHEMA
     value: krishipulse
+  - name: KP_DATA_IS_SYNTHETIC
+    value: "1"

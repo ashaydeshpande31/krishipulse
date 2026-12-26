@@ -21,7 +21,7 @@ SCHEMA = dbutils.widgets.get("schema")
 ENDPOINT = dbutils.widgets.get("endpoint")
 
 facts = spark.table(f"{CATALOG}.{SCHEMA}.forecast_facts").toPandas()
-print(f"{len(facts)} advisories to write")
+print(f"{len(facts)} advisories to write (horizons: {sorted(facts['horizon'].unique())})")
 
 # COMMAND ----------
 
@@ -31,14 +31,15 @@ client = get_deploy_client("databricks")
 
 PROMPT = """You help small farmers in Vidarbha, Maharashtra understand mandi price forecasts.
 Facts: crop={commodity}, mandi={market}, latest price=Rs {last:,.0f}/quintal,
-forecast change over next 7 days={change:+.1f}%, suggested action={action}, confidence={conf}.
+forecast change over next {horizon} days={change:+.1f}%, suggested action={action}, confidence={conf}.
 Write ONE short, simple sentence pair for a farmer. Do not promise profit.
 Return ONLY JSON: {{"en": "<English, max 35 words>", "mr": "<Marathi, max 35 words>"}}"""
 
 
 def llm_summary(row):
     msg = PROMPT.format(commodity=row.commodity, market=row.market, last=row.last_price,
-                        change=row.change_pct, action=row.action, conf=row.confidence)
+                        change=row.change_pct, action=row.action, conf=row.confidence,
+                        horizon=row.horizon)
     resp = client.predict(endpoint=ENDPOINT, inputs={
         "messages": [{"role": "user", "content": msg}], "max_tokens": 300, "temperature": 0.2})
     text = resp["choices"][0]["message"]["content"].strip()
@@ -54,7 +55,7 @@ for row in facts.itertuples():
         src = ENDPOINT
     except Exception as e:  # endpoint missing, quota hit, bad JSON ...
         en, mr = template_summary(row.commodity, row.market, row.last_price,
-                                  row.change_pct, row.action)
+                                  row.change_pct, row.action, horizon=row.horizon)
         src = "template"
     en_list.append(en)
     mr_list.append(mr)

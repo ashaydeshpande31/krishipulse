@@ -1,0 +1,5 @@
+[
+  {"kind": "above", "crop": "Cotton", "market": "Achalpur", "threshold": 6500},
+  {"kind": "below", "crop": "Soyabean", "market": "Akola", "threshold": 4000},
+  {"kind": "move", "crop": "Cotton", "market": "Amravati", "threshold": 5}
+]
