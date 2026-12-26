@@ -158,5 +158,5 @@ def weather_price_association(price_series: pd.Series, weather_daily: pd.DataFra
     if len(j) < min_weeks:
         return {"status": "insufficient", "rho": None, "n": len(j),
                 "note": f"Only {len(j)} overlapping weeks (need {min_weeks}). " + note}
-    rho = float(j["rain"].corr(j["next_chg"], method="spearman"))
+    rho = float(j["rain"].rank().corr(j["next_chg"].rank()))
     return {"status": "ok", "rho": rho, "n": len(j), "note": note}

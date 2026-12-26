@@ -98,5 +98,5 @@ def price_vs_arrival(arrivals: pd.DataFrame, prices: pd.DataFrame, crop: str, ma
     if len(j) < min_weeks:
         return {"status": "insufficient", "rho": None, "n": len(j),
                 "note": f"Only {len(j)} overlapping weeks (need {min_weeks}). " + note}
-    return {"status": "ok", "rho": float(j["arrivals"].corr(j["price"], method="spearman")),
+    return {"status": "ok", "rho": float(j["arrivals"].rank().corr(j["price"].rank())),
             "n": len(j), "note": note}
