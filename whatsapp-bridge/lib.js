@@ -18,16 +18,27 @@ function parseAllowlist(text) {
   return new Set(String(text || '').split(',').map(digits).filter(Boolean));
 }
 
-/**
- * Should the bridge forward this incoming message to the API?
- * Only one-to-one chats from other people. Never groups, status updates, broadcast lists or our own messages.
- */
-function shouldHandle(msg, allow) {
+/** One-to-one chat from another person. Newer WhatsApp may hide the number behind an "@lid" id. */
+function isPersonalChat(msg) {
   if (!msg || msg.fromMe) return false;
   const from = String(msg.from || '');
-  if (!from.endsWith('@c.us')) return false;
-  if (allow && allow.size > 0 && !allow.has(digits(from))) return false;
-  return true;
+  return from.endsWith('@c.us') || from.endsWith('@lid');
+}
+
+/** Empty allowlist = anyone who writes first. Otherwise only the listed numbers. */
+function isAllowed(phone, allow) {
+  return !allow || allow.size === 0 || allow.has(digits(phone));
+}
+
+/**
+ * Should the bridge forward this incoming message to the API? (Used when the number is already known.)
+ * Only one-to-one chats from other people. Never groups, status updates, broadcast lists or our own messages.
+ * For an "@lid" sender the real number must be looked up first, so the allowlist is checked after that.
+ */
+function shouldHandle(msg, allow) {
+  if (!isPersonalChat(msg)) return false;
+  if (String(msg.from).endsWith('@lid')) return true;
+  return isAllowed(msg.from, allow);
 }
 
 /** Constant-time token comparison. */
@@ -101,4 +112,4 @@ class MessageLog {
   clear() { this.items = []; }
 }
 
-module.exports = { digits, toChatId, parseAllowlist, shouldHandle, tokenOk, makeQueue, jitter, maskPhone, contactKey, MessageLog };
+module.exports = { digits, toChatId, parseAllowlist, isPersonalChat, isAllowed, shouldHandle, tokenOk, makeQueue, jitter, maskPhone, contactKey, MessageLog };

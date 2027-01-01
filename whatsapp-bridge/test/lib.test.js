@@ -71,3 +71,15 @@ test('masking never shows a full number and the log keeps only the last messages
   log.clear();
   assert.strictEqual(log.list().length, 0);
 });
+
+test('hidden (@lid) senders are accepted for lookup, then checked against the allowlist by real number', () => {
+  const { isPersonalChat, isAllowed, shouldHandle, parseAllowlist } = require('../lib');
+  const allow = parseAllowlist('919000000001');
+  assert.ok(isPersonalChat({ from: '2345678901234@lid' }));
+  assert.ok(shouldHandle({ from: '2345678901234@lid' }, allow));      // real number is looked up afterwards
+  assert.ok(!isPersonalChat({ from: '2345678901234@lid', fromMe: true }));
+  assert.ok(!isPersonalChat({ from: '120363@g.us' }));
+  assert.ok(isAllowed('+91 90000 00001', allow));
+  assert.ok(!isAllowed('919000000002', allow));
+  assert.ok(isAllowed('919000000002', new Set()));
+});

@@ -13,7 +13,7 @@
  */
 const QRCode = require('qrcode');
 const { Client, LocalAuth } = require('whatsapp-web.js');
-const { toChatId, parseAllowlist, shouldHandle, makeQueue, jitter, maskPhone, MessageLog, digits } = require('./lib');
+const { toChatId, parseAllowlist, isPersonalChat, isAllowed, makeQueue, jitter, maskPhone, MessageLog, digits } = require('./lib');
 const { createServer } = require('./server');
 
 const PORT = Number(process.env.BRIDGE_PORT || 3001);
@@ -34,6 +34,14 @@ let qrRaw = null;
 let me = null;
 let client = null;
 let restarting = false;
+let ignored = 0;
+let lastIgnored = '';
+
+function noteIgnored(reason) {
+  ignored += 1;
+  lastIgnored = reason;
+  console.log('Ignored a message: ' + reason);
+}
 
 function build() {
   client = new Client({
@@ -70,15 +78,31 @@ async function restart(doLogout) {
 }
 
 async function onMessage(msg) {
-  if (!shouldHandle(msg, ALLOW)) return;
+  if (!isPersonalChat(msg)) return;   // groups, status updates and our own messages are never handled
+  let phone = digits(msg.from);
+  if (String(msg.from).endsWith('@lid')) {
+    // Newer WhatsApp hides the number behind an internal id: ask WhatsApp for the real number.
+    try {
+      const c = await msg.getContact();
+      phone = digits(c.number || (c.id && c.id.user) || '');
+    } catch (e) { phone = ''; }
+    if (!phone || phone === digits(msg.from)) {
+      return noteIgnored('could not find the phone number of the sender (hidden by WhatsApp)');
+    }
+  }
+  console.log(`Message received from ${maskPhone(phone)}`);
+  if (!isAllowed(phone, ALLOW)) {
+    return noteIgnored(`${maskPhone(phone)} is not in BRIDGE_ALLOWLIST`);
+  }
+  const from = `${phone}@c.us`;
   const body = {
     id: msg.id && msg.id._serialized ? msg.id._serialized : String(msg.id),
-    from: msg.from,
+    from,
     text: msg.type === 'chat' ? msg.body : '',
     type: msg.type === 'chat' ? 'text' : 'other',
     timestamp: msg.timestamp,
   };
-  log.add('in', msg.from, msg.type === 'chat' ? msg.body : `[${msg.type}]`);
+  log.add('in', from, msg.type === 'chat' ? msg.body : `[${msg.type}]`);
   try {
     const r = await fetch(`${API}/bridge/inbound`, {
       method: 'POST',
@@ -112,7 +136,7 @@ const app = createServer({
   log,
   getState: () => ({
     state, linked: me ? maskPhone(me) : null, allowlist: ALLOW.size, api: API,
-    sent24h: log.sentSince(24 * 3600 * 1000), received: log.list().filter((m) => m.dir === 'in').length,
+    sent24h: log.sentSince(24 * 3600 * 1000), ignored, lastIgnored, received: log.list().filter((m) => m.dir === 'in').length,
   }),
   getQr: async () => (qrRaw ? QRCode.toDataURL(qrRaw, { margin: 1, width: 320 }) : null),
   send: enqueue,

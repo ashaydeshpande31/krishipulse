@@ -57,6 +57,7 @@
       <div class="kv"><span>Linked number</span><b id="linked">-</b></div>
       <div class="kv"><span>Questions received</span><b id="recv">0</b></div>
       <div class="kv"><span>Replies sent (24 h)</span><b id="sent">0</b></div>
+      <div class="kv"><span>Ignored messages</span><b id="ign">0</b></div>
       <div class="kv"><span>Allowlist</span><b id="allow">-</b></div>
       <p><button class="danger" id="logout">Disconnect this phone</button></p>
     </div>
@@ -98,6 +99,7 @@
       } else { $('qr').hidden = true; }
       $('linked').textContent = st.linked || '-';
       $('recv').textContent = st.received; $('sent').textContent = st.sent24h;
+      $('ign').textContent = st.ignored ? st.ignored + ' - ' + st.lastIgnored : '0';
       $('allow').textContent = st.allowlist ? st.allowlist + ' number(s)' : 'OFF (anyone who writes first)';
       draw((await get('/api/messages')).messages);
     } catch (e) { $('pill').textContent = e.message === 'token' ? 'restart the bridge' : 'bridge not reachable'; }
