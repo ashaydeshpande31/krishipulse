@@ -5,16 +5,16 @@
  *   farmer --WhatsApp--> [this bridge] --POST /bridge/inbound--> KrishiPulse API (Python)
  *   farmer <--WhatsApp-- [this bridge] <--POST /send----------- KrishiPulse API (Python)
  *
+ * Open http://127.0.0.1:3001 in a browser: scan the QR there, see the link status and the live chat.
  * All decisions (answers, consent, free allowance / daily cap, queue) stay in the Python API.
- * This file only links the phone, receives messages and sends replies slowly, one at a time.
  *
  * UNOFFICIAL: WhatsApp Web automation is not allowed by WhatsApp's terms and the number can be banned.
  * Use a spare number, keep the allowlist on for demos, and never message people who did not write first.
  */
-const express = require('express');
-const qrcode = require('qrcode-terminal');
+const QRCode = require('qrcode');
 const { Client, LocalAuth } = require('whatsapp-web.js');
-const { toChatId, parseAllowlist, shouldHandle, tokenOk, makeQueue, jitter } = require('./lib');
+const { toChatId, parseAllowlist, shouldHandle, makeQueue, jitter, maskPhone, MessageLog, digits } = require('./lib');
+const { createServer } = require('./server');
 
 const PORT = Number(process.env.BRIDGE_PORT || 3001);
 const TOKEN = process.env.WA_BRIDGE_TOKEN || '';
@@ -28,23 +28,48 @@ if (!TOKEN || TOKEN.length < 12) {
   process.exit(1);
 }
 
-let ready = false;
-const client = new Client({
-  authStrategy: new LocalAuth({ dataPath: '.wwebjs_auth' }), // session stays on this laptop; it is git-ignored
-  puppeteer: { headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] },
-});
+const log = new MessageLog(200);
+let state = 'starting';   // starting | qr | authenticated | ready | disconnected
+let qrRaw = null;
+let me = null;
+let client = null;
+let restarting = false;
 
-client.on('qr', (qr) => {
-  ready = false;
-  console.log('\nScan this QR with the SPARE phone: WhatsApp > Linked devices > Link a device\n');
-  qrcode.generate(qr, { small: true });
-});
-client.on('authenticated', () => console.log('Linked.'));
-client.on('auth_failure', (m) => console.error('Auth failed:', m));
-client.on('ready', () => { ready = true; console.log('WhatsApp is ready. Allowlist:', ALLOW.size ? [...ALLOW].length + ' number(s)' : 'OFF (anyone who writes first)'); });
-client.on('disconnected', (why) => { ready = false; console.error('Disconnected:', why); });
+function build() {
+  client = new Client({
+    authStrategy: new LocalAuth({ dataPath: '.wwebjs_auth' }), // the session stays on this laptop; it is git-ignored
+    puppeteer: { headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] },
+  });
+  client.on('qr', (qr) => { state = 'qr'; qrRaw = qr; me = null; });
+  client.on('authenticated', () => { state = 'authenticated'; qrRaw = null; });
+  client.on('auth_failure', (m) => { console.error('Auth failed:', m); state = 'disconnected'; });
+  client.on('ready', () => {
+    state = 'ready'; qrRaw = null;
+    me = client.info && client.info.wid ? client.info.wid.user : null;
+    console.log('WhatsApp is linked and ready.');
+  });
+  client.on('disconnected', (why) => {
+    console.error('Disconnected:', why);
+    state = 'disconnected'; me = null;
+    setTimeout(() => restart(false).catch((e) => console.error('restart failed:', e.message)), 2000);
+  });
+  client.on('message', onMessage);
+}
 
-client.on('message', async (msg) => {
+async function restart(doLogout) {
+  if (restarting) return;
+  restarting = true;
+  try {
+    if (doLogout) { try { await client.logout(); } catch (e) { console.error('logout:', e.message); } }
+    try { await client.destroy(); } catch (_) { /* already closed */ }
+    state = 'starting'; qrRaw = null; me = null;
+    if (doLogout) log.clear();
+    build();
+    await client.initialize();
+  } finally { restarting = false; }
+}
+
+async function onMessage(msg) {
   if (!shouldHandle(msg, ALLOW)) return;
   const body = {
     id: msg.id && msg.id._serialized ? msg.id._serialized : String(msg.id),
@@ -53,6 +78,7 @@ client.on('message', async (msg) => {
     type: msg.type === 'chat' ? 'text' : 'other',
     timestamp: msg.timestamp,
   };
+  log.add('in', msg.from, msg.type === 'chat' ? msg.body : `[${msg.type}]`);
   try {
     const r = await fetch(`${API}/bridge/inbound`, {
       method: 'POST',
@@ -63,13 +89,13 @@ client.on('message', async (msg) => {
   } catch (e) {
     console.error('Could not reach the KrishiPulse API:', e.message);
   }
-});
+}
 
 // One reply at a time, with a random pause, and a short "typing..." like a person.
 const enqueue = makeQueue(async ({ to, text }) => {
   const chatId = toChatId(to);
   if (!chatId) throw Object.assign(new Error('bad number'), { status: 400 });
-  if (ALLOW.size && !ALLOW.has(chatId.replace('@c.us', ''))) {
+  if (ALLOW.size && !ALLOW.has(digits(chatId))) {
     throw Object.assign(new Error('number not in allowlist'), { status: 403 });
   }
   const chat = await client.getChatById(chatId);
@@ -77,26 +103,24 @@ const enqueue = makeQueue(async ({ to, text }) => {
   await new Promise((r) => setTimeout(r, jitter(800, 2200)));
   const sent = await client.sendMessage(chatId, text);
   try { await chat.clearState(); } catch (_) { /* cosmetic */ }
+  log.add('out', chatId, text);
   return sent.id._serialized;
 }, () => jitter(MIN_GAP, MAX_GAP));
 
-const app = express();
-app.use(express.json({ limit: '64kb' }));
-app.use((req, res, next) => (tokenOk(req.get('X-Bridge-Token'), TOKEN) || req.path === '/health'
-  ? next() : res.status(401).json({ error: 'token required' })));
-
-app.get('/health', (_req, res) => res.json({ ready }));
-app.post('/send', async (req, res) => {
-  if (!ready) return res.status(503).json({ error: 'WhatsApp is not linked yet (scan the QR)' });
-  const { to, text } = req.body || {};
-  if (!to || !text) return res.status(400).json({ error: 'to and text are required' });
-  try {
-    const id = await enqueue({ to, text: String(text).slice(0, 4096) });
-    res.json({ id });
-  } catch (e) {
-    res.status(e.status || 502).json({ error: String(e.message || 'send failed').slice(0, 200) });
-  }
+const app = createServer({
+  token: TOKEN,
+  log,
+  getState: () => ({
+    state, linked: me ? maskPhone(me) : null, allowlist: ALLOW.size, api: API,
+    sent24h: log.sentSince(24 * 3600 * 1000), received: log.list().filter((m) => m.dir === 'in').length,
+  }),
+  getQr: async () => (qrRaw ? QRCode.toDataURL(qrRaw, { margin: 1, width: 320 }) : null),
+  send: enqueue,
+  logout: () => restart(true),
 });
 
-app.listen(PORT, '127.0.0.1', () => console.log(`Bridge listening on http://127.0.0.1:${PORT} (this laptop only)`));
-client.initialize();
+app.listen(PORT, '127.0.0.1', () => {
+  console.log(`\nBridge page:  http://127.0.0.1:${PORT}   (open it in your browser, scan the QR there)\n`);
+});
+build();
+client.initialize().catch((e) => console.error('WhatsApp failed to start:', e.message));

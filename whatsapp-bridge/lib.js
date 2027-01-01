@@ -69,4 +69,36 @@ function jitter(minMs, maxMs, rnd = Math.random) {
   return Math.round(lo + rnd() * (hi - lo));
 }
 
-module.exports = { digits, toChatId, parseAllowlist, shouldHandle, tokenOk, makeQueue, jitter };
+/** "919876543210" -> "•••• 3210": the screen never shows a full number. */
+function maskPhone(phone) {
+  const d = digits(phone);
+  return d.length >= 4 ? `\u2022\u2022\u2022\u2022 ${d.slice(-4)}` : '\u2022\u2022\u2022\u2022';
+}
+
+/** Short stable id for grouping a conversation without keeping the number. */
+function contactKey(phone) {
+  return crypto.createHash('sha256').update('kp-bridge:' + digits(phone)).digest('hex').slice(0, 10);
+}
+
+/** The last N messages, kept in memory only (gone when the bridge stops). Numbers are stored masked. */
+class MessageLog {
+  constructor(max = 200, clock = () => Date.now()) {
+    this.max = max;
+    this.clock = clock;
+    this.items = [];
+  }
+  add(dir, phone, text, extra = {}) {
+    const item = {
+      t: this.clock(), dir: dir === 'out' ? 'out' : 'in', key: contactKey(phone), who: maskPhone(phone),
+      text: String(text || '').slice(0, 500), ...extra,
+    };
+    this.items.push(item);
+    if (this.items.length > this.max) this.items.splice(0, this.items.length - this.max);
+    return item;
+  }
+  list() { return this.items.slice(); }
+  sentSince(ms) { return this.items.filter((i) => i.dir === 'out' && i.ok !== false && i.t >= this.clock() - ms).length; }
+  clear() { this.items = []; }
+}
+
+module.exports = { digits, toChatId, parseAllowlist, shouldHandle, tokenOk, makeQueue, jitter, maskPhone, contactKey, MessageLog };

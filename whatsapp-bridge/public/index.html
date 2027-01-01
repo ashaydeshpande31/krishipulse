@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KrishiPulse WhatsApp link</title>
+<style>
+  :root { --g:#1b7f4b; --g2:#e7f5ec; --ink:#14231a; --mut:#5b6b61; --bd:#dbe6df; --bg:#f6faf7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:linear-gradient(120deg,#0f5d36,#1b7f4b); color:#fff; padding:18px 22px; }
+  header h1 { margin:0; font-size:20px; } header p { margin:2px 0 0; opacity:.85; font-size:13px; }
+  main { max-width:1100px; margin:18px auto; padding:0 16px; display:grid; gap:16px; grid-template-columns:340px 1fr; }
+  @media (max-width:800px){ main{grid-template-columns:1fr;} }
+  .card { background:#fff; border:1px solid var(--bd); border-radius:14px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  h2 { margin:0 0 10px; font-size:15px; }
+  .pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+  .ready{background:var(--g2);color:var(--g)} .qr{background:#fff4d6;color:#8a5a00} .starting,.authenticated{background:#e8eefc;color:#2a4aa0} .disconnected{background:#fde7e7;color:#a12626}
+  #qr { width:100%; max-width:320px; display:block; margin:10px auto; border:1px solid var(--bd); border-radius:10px; }
+  .steps { color:var(--mut); font-size:13px; padding-left:18px; margin:8px 0; }
+  button { cursor:pointer; border:1px solid var(--bd); background:#fff; border-radius:10px; padding:10px 14px; font-size:14px; min-height:44px; }
+  button.primary { background:var(--g); color:#fff; border-color:var(--g); }
+  button.danger { color:#a12626; border-color:#efc4c4; }
+  input { width:100%; padding:10px; border:1px solid var(--bd); border-radius:10px; font-size:16px; }
+  .kv { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed var(--bd); font-size:13px; } .kv:last-child{border:0}
+  .chat { display:grid; grid-template-columns:150px 1fr; min-height:340px; border:1px solid var(--bd); border-radius:12px; overflow:hidden; }
+  .people { border-right:1px solid var(--bd); background:#fafcfb; overflow:auto; max-height:520px; }
+  .person { padding:10px 12px; border-bottom:1px solid var(--bd); cursor:pointer; font-size:13px; }
+  .person.on { background:var(--g2); font-weight:600; }
+  .msgs { padding:12px; overflow:auto; max-height:520px; display:flex; flex-direction:column; gap:8px; background:#efeae2; }
+  .b { max-width:80%; padding:8px 11px; border-radius:10px; white-space:pre-wrap; word-break:break-word; box-shadow:0 1px 1px rgba(0,0,0,.08); }
+  .in { background:#fff; align-self:flex-start; } .out { background:#d9fdd3; align-self:flex-end; }
+  .t { display:block; font-size:10.5px; color:var(--mut); margin-top:3px; text-align:right; }
+  .empty { color:var(--mut); padding:20px; text-align:center; }
+  .note { font-size:12px; color:var(--mut); margin-top:10px; }
+  @media (prefers-reduced-motion:no-preference){ .pill{transition:background .3s} }
+  :focus-visible { outline:3px solid #2a7fff; outline-offset:2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>KrishiPulse &middot; WhatsApp link</h1>
+  <p>Link a spare number by QR, then watch farmer questions and replies live.</p>
+</header>
+<main>
+  <section class="card" aria-live="polite">
+    <h2>Connection <span id="pill" class="pill starting">starting</span></h2>
+    <div id="tokenBox">
+      <label for="token" class="note">Bridge token (the WA_BRIDGE_TOKEN you set)</label>
+      <input id="token" type="password" autocomplete="off" placeholder="paste the token">
+      <p><button class="primary" id="save">Open</button></p>
+    </div>
+    <div id="qrBox" hidden>
+      <img id="qr" alt="WhatsApp link QR code" hidden>
+      <ol class="steps">
+        <li>On the <b>spare</b> phone open WhatsApp</li>
+        <li>Tap <b>Linked devices</b> &rarr; <b>Link a device</b></li>
+        <li>Scan this QR. It refreshes by itself.</li>
+      </ol>
+    </div>
+    <div id="info" hidden>
+      <div class="kv"><span>Linked number</span><b id="linked">-</b></div>
+      <div class="kv"><span>Questions received</span><b id="recv">0</b></div>
+      <div class="kv"><span>Replies sent (24 h)</span><b id="sent">0</b></div>
+      <div class="kv"><span>Allowlist</span><b id="allow">-</b></div>
+      <p><button class="danger" id="logout">Disconnect this phone</button></p>
+    </div>
+    <p class="note">Unofficial WhatsApp Web link. The number can be banned by WhatsApp, so use a spare number. Numbers are masked here and messages are kept in memory only.</p>
+  </section>
+  <section class="card">
+    <h2>Live chat</h2>
+    <div class="chat">
+      <div class="people" id="people" role="list"></div>
+      <div class="msgs" id="msgs"><div class="empty">No messages yet. Send <b>hi</b> to the linked number from an allowed phone.</div></div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let token = ''; try { token = sessionStorage.getItem('kpbt') || ''; } catch (e) {}
+  let current = null;
+  const H = () => ({ 'X-Bridge-Token': token });
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+  const hhmm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  async function get(path) {
+    const r = await fetch(path, { headers: H() });
+    if (r.status === 401) { $('tokenBox').hidden = false; throw new Error('token'); }
+    return r.json();
+  }
+  async function tick() {
+    if (!token) return;
+    try {
+      const st = await get('/api/status');
+      $('tokenBox').hidden = true;
+      $('pill').className = 'pill ' + st.state;
+      $('pill').textContent = ({ ready:'linked', qr:'scan the QR', starting:'starting', authenticated:'linking...', disconnected:'disconnected' })[st.state] || st.state;
+      $('qrBox').hidden = st.state !== 'qr';
+      $('info').hidden = st.state !== 'ready';
+      if (st.state === 'qr') {
+        const q = await get('/api/qr');
+        if (q.qr) { $('qr').src = q.qr; $('qr').hidden = false; }
+      } else { $('qr').hidden = true; }
+      $('linked').textContent = st.linked || '-';
+      $('recv').textContent = st.received; $('sent').textContent = st.sent24h;
+      $('allow').textContent = st.allowlist ? st.allowlist + ' number(s)' : 'OFF (anyone who writes first)';
+      draw((await get('/api/messages')).messages);
+    } catch (e) { if (e.message !== 'token') $('pill').textContent = 'bridge not reachable'; }
+  }
+  function draw(all) {
+    const by = {};
+    all.forEach((m) => { (by[m.key] = by[m.key] || { who: m.who, items: [] }).items.push(m); });
+    const keys = Object.keys(by).sort((a, b) => by[b].items.at(-1).t - by[a].items.at(-1).t);
+    if (!keys.length) return;
+    if (!current || !by[current]) current = keys[0];
+    $('people').innerHTML = keys.map((k) => `<div class="person ${k === current ? 'on' : ''}" role="listitem" tabindex="0" data-k="${k}">${esc(by[k].who)}<br><small>${by[k].items.length} message(s)</small></div>`).join('');
+    const box = $('msgs'); const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+    box.innerHTML = by[current].items.map((m) => `<div class="b ${m.dir}">${esc(m.text)}<span class="t">${hhmm(m.t)}</span></div>`).join('');
+    if (atEnd) box.scrollTop = box.scrollHeight;
+  }
+  $('people').addEventListener('click', (e) => { const p = e.target.closest('.person'); if (p) { current = p.dataset.k; tick(); } });
+  $('people').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const p = e.target.closest('.person'); if (p) { current = p.dataset.k; tick(); } } });
+  $('save').onclick = () => { token = $('token').value.trim(); try { sessionStorage.setItem('kpbt', token); } catch (e) {} tick(); };
+  $('logout').onclick = async () => {
+    if (!confirm('Disconnect this phone? You will need to scan a new QR.')) return;
+    await fetch('/api/logout', { method: 'POST', headers: H() }); tick();
+  };
+  tick(); setInterval(tick, 2500);
+})();
+</script>
+</body>
+</html>

@@ -52,3 +52,22 @@ test('jitter stays inside the range', () => {
   for (let i = 0; i < 100; i++) { const j = jitter(4000, 9000); assert.ok(j >= 4000 && j <= 9000); }
   assert.strictEqual(jitter(5, 5, () => 0.7), 5);
 });
+
+test('masking never shows a full number and the log keeps only the last messages', () => {
+  const { maskPhone, contactKey, MessageLog } = require('../lib');
+  assert.ok(!maskPhone('919876543210').includes('98765'));
+  assert.ok(maskPhone('919876543210').endsWith('3210'));
+  assert.strictEqual(contactKey('+91 98765 43210'), contactKey('919876543210'));
+  let now = 1000;
+  const log = new MessageLog(3, () => now);
+  for (let i = 0; i < 5; i++) { now += 10; log.add(i % 2 ? 'out' : 'in', '919876543210', 'm' + i); }
+  const items = log.list();
+  assert.strictEqual(items.length, 3);
+  assert.deepStrictEqual(items.map((i) => i.text), ['m2', 'm3', 'm4']);
+  assert.ok(!JSON.stringify(items).includes('919876543210'));
+  assert.strictEqual(log.sentSince(1000), 1);
+  log.add('in', '919000000001', 'x'.repeat(900));
+  assert.strictEqual(log.list().at(-1).text.length, 500);
+  log.clear();
+  assert.strictEqual(log.list().length, 0);
+});

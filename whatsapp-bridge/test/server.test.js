@@ -1,0 +1,75 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { createServer } = require('../server');
+const { MessageLog } = require('../lib');
+
+const TOKEN = 'test-token-123456';
+async function start(overrides = {}) {
+  const log = new MessageLog(50);
+  let state = { state: 'ready', linked: '•••• 3210', allowlist: 1, api: 'x', sent24h: 0, received: 0 };
+  const sent = [];
+  const deps = {
+    token: TOKEN, log, getState: () => state, getQr: async () => 'data:image/png;base64,AAAA',
+    send: async (job) => { sent.push(job); return 'id-' + sent.length; }, logout: async () => { state = { ...state, state: 'starting' }; },
+    ...overrides,
+  };
+  const server = await new Promise((resolve) => { const sv = createServer(deps).listen(0, '127.0.0.1', () => resolve(sv)); });
+  const base = () => `http://127.0.0.1:${server.address().port}`;
+  return { server, base, log, sent, setState: (s) => { state = { ...state, ...s }; } };
+}
+const H = { 'X-Bridge-Token': TOKEN, 'Content-Type': 'application/json' };
+
+test('page and health are open; the API needs the token', async () => {
+  const s = await start();
+  try {
+    assert.strictEqual((await fetch(s.base() + '/')).status, 200);
+    assert.deepStrictEqual(await (await fetch(s.base() + '/health')).json(), { ready: true });
+    for (const p of ['/api/status', '/api/qr', '/api/messages']) {
+      assert.strictEqual((await fetch(s.base() + p)).status, 401, p);
+      assert.strictEqual((await fetch(s.base() + p, { headers: { 'X-Bridge-Token': 'wrong-token-1234' } })).status, 401, p);
+    }
+    assert.strictEqual((await fetch(s.base() + '/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).status, 401);
+    assert.strictEqual((await fetch(s.base() + '/api/logout', { method: 'POST' })).status, 401);
+    const csp = (await fetch(s.base() + '/')).headers.get('content-security-policy');
+    assert.ok(csp && csp.includes("default-src 'self'"));
+  } finally { s.server.close(); }
+});
+
+test('status, QR only while scanning, and masked messages', async () => {
+  const s = await start();
+  try {
+    assert.strictEqual((await (await fetch(s.base() + '/api/status', { headers: H })).json()).linked, '•••• 3210');
+    assert.strictEqual((await (await fetch(s.base() + '/api/qr', { headers: H })).json()).qr, null);  // linked: no QR shown
+    s.setState({ state: 'qr' });
+    const q = await (await fetch(s.base() + '/api/qr', { headers: H })).json();
+    assert.strictEqual(q.state, 'qr');
+    assert.ok(q.qr.startsWith('data:image/png'));
+    s.log.add('in', '919876543210', 'cotton price akola');
+    const m = await (await fetch(s.base() + '/api/messages', { headers: H })).json();
+    assert.strictEqual(m.messages.length, 1);
+    assert.ok(!JSON.stringify(m).includes('919876543210'));
+  } finally { s.server.close(); }
+});
+
+test('send needs a linked phone and valid input; logout works', async () => {
+  const s = await start();
+  try {
+    assert.strictEqual((await fetch(s.base() + '/send', { method: 'POST', headers: H, body: JSON.stringify({ to: '919876543210' }) })).status, 400);
+    const ok = await fetch(s.base() + '/send', { method: 'POST', headers: H, body: JSON.stringify({ to: '919876543210', text: 'hello' }) });
+    assert.strictEqual(ok.status, 200);
+    assert.deepStrictEqual(s.sent, [{ to: '919876543210', text: 'hello' }]);
+    s.setState({ state: 'qr' });
+    assert.strictEqual((await fetch(s.base() + '/send', { method: 'POST', headers: H, body: JSON.stringify({ to: '919876543210', text: 'hi' }) })).status, 503);
+    assert.strictEqual((await fetch(s.base() + '/api/logout', { method: 'POST', headers: H })).status, 200);
+  } finally { s.server.close(); }
+});
+
+test('a failed send is reported with its status, not hidden', async () => {
+  const s = await start({ send: async () => { throw Object.assign(new Error('number not in allowlist'), { status: 403 }); } });
+  try {
+    const r = await fetch(s.base() + '/send', { method: 'POST', headers: H, body: JSON.stringify({ to: '919000000009', text: 'x' }) });
+    assert.strictEqual(r.status, 403);
+    assert.match((await r.json()).error, /allowlist/);
+  } finally { s.server.close(); }
+});

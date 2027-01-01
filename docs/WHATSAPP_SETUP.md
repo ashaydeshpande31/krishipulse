@@ -55,12 +55,12 @@ Run it (two windows, from the repo root):
 $env:PYTHONPATH="app"; $env:WA_TRANSPORT="bridge"; $env:WA_BRIDGE_TOKEN="a-long-random-word-123"; $env:WA_LIVE_SEND="true"; $env:WA_DAILY_CAP="20"; $env:WA_ADMIN_TOKEN="another-word"; $env:WA_DB_PATH="$PWD\wa_real.db"
 python -m uvicorn api.main:create_app --factory --port 8000
 
-# window 2: bridge (first time: npm install)
+# window 2: bridge (first time: npm install). It prints the page address; the QR is in the browser, not in PowerShell
 cd whatsapp-bridge; npm install
-$env:WA_BRIDGE_TOKEN="a-long-random-word-123"; $env:BRIDGE_ALLOWLIST="91YOURNUMBER"
+$env:WA_BRIDGE_TOKEN="a-long-random-word-123"; $env:BRIDGE_ALLOWLIST="91YOURNUMBER"; $env:KP_API_URL="http://127.0.0.1:8000"
 node index.js
 ```
-Scan the QR on the spare phone (WhatsApp > Linked devices), then message that number from a phone in the allowlist.
+Open **http://127.0.0.1:3001** in your browser, paste the bridge token, and scan the QR shown there with the spare phone (WhatsApp > Linked devices). The page then shows the link status, counters, a live chat view (numbers masked, kept in memory only) and a Disconnect button. Then message that number from a phone in the allowlist.
 
 ## Official route: Meta Cloud API (not done)
 1. Create a Meta developer app and a WhatsApp test number.
