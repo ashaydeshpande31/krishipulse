@@ -177,3 +177,11 @@ def test_dry_run_default_in_bridge_mode_sends_nothing(tmp_path):
     assert inbound(c, 1).status_code == 200
     assert c.app.state.store.list_outbound()[0]["status"] == "DRY_RUN"
     assert adm.connection(s)["mode"].startswith("DRY RUN")
+
+
+def test_alternative_variable_names_are_accepted():
+    s = Settings.from_env({"WA_DB_PATH": "x.db", "WA_ADMIN_TOKEN": "adm", "WA_ALLOWANCE": "7"})
+    assert (s.db_path, s.admin_token, s.allowance) == ("x.db", "adm", 7)
+    k = Settings.from_env({"KP_WA_DB": "k.db", "WA_DB_PATH": "x.db", "KP_ADMIN_TOKEN": "kadm", "WA_ADMIN_TOKEN": "adm",
+                           "WA_FREE_ALLOWANCE": "9", "WA_ALLOWANCE": "7"})
+    assert (k.db_path, k.admin_token, k.allowance) == ("k.db", "kadm", 9)   # the documented names win

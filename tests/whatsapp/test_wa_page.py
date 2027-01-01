@@ -8,6 +8,13 @@ st_testing = pytest.importorskip("streamlit.testing.v1")
 APP = Path(__file__).resolve().parents[2] / "app"
 
 
+@pytest.fixture(autouse=True)
+def no_local_message_store(monkeypatch, tmp_path):
+    """Never depend on a message database that happens to exist on the developer's laptop."""
+    monkeypatch.setenv("KP_WA_DB", str(tmp_path / "missing.db"))
+    monkeypatch.delenv("WA_DB_PATH", raising=False)
+
+
 def run(lang):
     sys.path.insert(0, str(APP))
     at = st_testing.AppTest.from_file(str(APP / "views" / "whatsapp.py"), default_timeout=180)
