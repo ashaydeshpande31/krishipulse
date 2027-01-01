@@ -93,8 +93,8 @@
       <div class="status">
         <span class="dot" id="dot"></span><span id="stText">Starting</span>
         <span class="btns">
-          <button class="small" id="reset" hidden>Start over</button>
-          <button class="small danger" id="logout" hidden>Disconnect</button>
+          <button class="primary small" id="connect">Connect</button>
+          <button class="small danger" id="logout">Disconnect</button>
         </span>
       </div>
       <p class="note" id="stHelp"></p>
@@ -164,18 +164,19 @@
       const st = await get('/api/status');
       $('dot').className = 'dot ' + st.state; $('stText').textContent = LABEL[st.state] || st.state;
       $('qrRow').hidden = st.state === 'ready'; $('stats').hidden = st.state !== 'ready';
-      $('logout').hidden = st.state !== 'ready'; $('reset').hidden = st.state === 'ready' || st.state === 'qr';
+      $('connect').disabled = st.state === 'ready'; $('logout').disabled = false;
       $('linked').textContent = st.linked ? 'Live chat with ' + st.linked : 'Live chat';
       $('pstat').textContent = st.state === 'ready' ? 'connected' : 'not connected';
       $('stHelp').textContent = st.state === 'ready' ? ''
-        : st.state === 'disconnected' ? 'WhatsApp disconnected. It tries again by itself, or click Start over for a new QR.'
-        : st.state === 'qr' ? '' : 'Opening WhatsApp Web' + (st.loading ? ' (' + st.loading + ')' : '') + ', waiting ' + st.waitedSec + 's. If it stays here, click Start over.';
+        : st.state === 'disconnected' ? 'WhatsApp disconnected. It tries again by itself, or click Connect.'
+        : st.state === 'qr' ? '' : 'Getting the QR' + (st.loading ? ' (' + st.loading + ')' : '') + ', ' + st.waitedSec + 's. If it stays here a long time, click Disconnect to start fresh.';
       if (st.state === 'qr') { const q = await get('/api/qr'); if (q.qr) { $('qr').src = q.qr; $('qr').hidden = false; $('qrMsg').hidden = true; } }
-      else { $('qr').hidden = true; $('qrMsg').hidden = false; $('qrMsg').textContent = st.state === 'disconnected' ? 'Click Start over for a QR' : 'Getting the QR...'; }
+      else { $('qr').hidden = true; $('qrMsg').hidden = false; $('qrMsg').textContent = st.state === 'disconnected' ? 'Click Connect for a QR' : 'Getting the QR...'; }
       $('recv').textContent = st.received; $('sent').textContent = st.sent24h; $('ign').textContent = st.ignored;
       draw((await get('/api/messages')).messages);
       drawSenders(await get('/api/senders'));
-    } catch (e) { $('dot').className = 'dot'; $('stText').textContent = e.message === 'token' ? 'Restart the bridge' : 'Bridge not reachable'; }
+      return st.state;
+    } catch (e) { $('dot').className = 'dot'; $('stText').textContent = e.message === 'token' ? 'Restart the bridge' : 'Bridge not reachable'; return 'error'; }
   }
 
   function bubble(m) {
@@ -226,9 +227,10 @@
     prefsTouched = false; $('savedMsg').textContent = r.ok ? 'Saved' : 'Could not save'; tick();
     setTimeout(() => { $('savedMsg').textContent = ''; }, 3000);
   };
-  $('reset').onclick = async () => { if (confirm('Start over? You will need to scan a new QR with the spare phone.')) { await post('/api/logout'); tick(); } };
-  $('logout').onclick = async () => { if (confirm('Disconnect this phone? You will need to scan a new QR.')) { await post('/api/logout'); tick(); } };
-  tick(); setInterval(tick, 2500);
+  function waitingNow() { $('dot').className = 'dot starting'; $('stText').textContent = 'Getting the QR...'; $('qrRow').hidden = false; $('stats').hidden = true; $('qr').hidden = true; $('qrMsg').hidden = false; $('qrMsg').textContent = 'Getting the QR...'; }
+  $('connect').onclick = async () => { waitingNow(); await post('/api/connect'); tick(); };
+  $('logout').onclick = async () => { if (confirm('Disconnect this phone? A new QR will appear in a few seconds.')) { waitingNow(); await post('/api/logout'); tick(); } };
+  (async function loop() { const st = await tick(); setTimeout(loop, st === 'ready' ? 2500 : 1000); })();
 })();
 </script>
 </body>

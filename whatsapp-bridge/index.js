@@ -61,23 +61,27 @@ function noteIgnored(reason) {
 }
 
 function build() {
-  client = new Client({
+  const c = client = new Client({
     authStrategy: new LocalAuth({ dataPath: '.wwebjs_auth' }), // the session stays on this laptop; it is git-ignored
-    puppeteer: { headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] },
+    puppeteer: { headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--disable-extensions', '--disable-background-networking'] },
   });
+  const mine = () => c === client;   // events from an old, replaced client are ignored
   client.on('loading_screen', (percent, message) => {
+    if (!mine()) return;
     loading = `${percent}% ${message || ''}`.trim();
     console.log('Loading WhatsApp Web: ' + loading);
   });
-  client.on('qr', (qr) => { setState('qr'); qrRaw = qr; me = null; });
-  client.on('authenticated', () => { setState('authenticated'); qrRaw = null; });
-  client.on('auth_failure', (m) => { console.error('Auth failed:', m); setState('disconnected'); });
+  client.on('qr', (qr) => { if (mine()) { setState('qr'); qrRaw = qr; me = null; } });
+  client.on('authenticated', () => { if (mine()) { setState('authenticated'); qrRaw = null; } });
+  client.on('auth_failure', (m) => { if (!mine()) return; console.error('Auth failed:', m); setState('disconnected'); });
   client.on('ready', () => {
+    if (!mine()) return;
     setState('ready'); qrRaw = null;
     me = client.info && client.info.wid ? client.info.wid.user : null;
     console.log('WhatsApp is linked and ready. Open the bridge page to approve who can talk to it.');
   });
   client.on('disconnected', (why) => {
+    if (!mine() || restarting) return;   // we are already starting a new link on purpose
     console.error('Disconnected:', why);
     setState('disconnected'); me = null;
     setTimeout(() => restart(false).catch((e) => console.error('restart failed:', e.message)), 2000);
@@ -85,17 +89,19 @@ function build() {
   client.on('message', onMessage);
 }
 
+const within = (ms, p) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);   // never wait long for WhatsApp to answer
+
 async function restart(doLogout) {
   if (restarting) return;
   restarting = true;
   try {
-    if (doLogout) { try { await client.logout(); } catch (e) { console.error('logout:', e.message); } }
-    try { await client.destroy(); } catch (_) { /* already closed */ }
-    setState('starting'); qrRaw = null; me = null;
+    setState('starting'); qrRaw = null; me = null;   // the page shows "getting a new QR" at once
+    if (doLogout) { try { await within(4000, client.logout()); } catch (e) { console.error('logout:', e.message); } }
+    try { await within(4000, client.destroy()); } catch (_) { /* already closed */ }
     if (doLogout) {
       log.clear();
       // forget the saved WhatsApp login only (not the approved-numbers file), so a fresh QR appears
-      try { fs.rmSync(path.join('.wwebjs_auth', 'session'), { recursive: true, force: true }); } catch (e) { console.error('could not clear the session:', e.message); }
+      try { fs.rmSync(path.join('.wwebjs_auth', 'session'), { recursive: true, force: true, maxRetries: 6, retryDelay: 300 }); } catch (e) { console.error('could not clear the session:', e.message); }
     }
     build();
     await client.initialize();
@@ -208,6 +214,7 @@ const app = createServer({
   getQr: async () => (qrRaw ? QRCode.toDataURL(qrRaw, { margin: 1, width: 320 }) : null),
   send: enqueue,
   logout: () => restart(true),
+  connect: () => (state === 'ready' ? undefined : restart(false)),
 });
 
 app.listen(PORT, '127.0.0.1', () => {

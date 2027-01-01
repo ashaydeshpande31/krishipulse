@@ -8,7 +8,7 @@ const { tokenOk } = require('./lib');
 const LOCAL_HOST = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
 
 /**
- * deps: { token, getState(), getQr(), log (MessageLog), senders (SenderControl), send({to,text}), logout() }
+ * deps: { token, getState(), getQr(), log (MessageLog), senders (SenderControl), send({to,text}), logout(), connect() }
  * The page is served with the token filled in (it is only reachable from this laptop), so nobody types it.
  * Everything under /api and /send still needs X-Bridge-Token, which is how the Python API calls /send.
  */
@@ -51,9 +51,13 @@ function createServer(deps) {
   act('dismiss', (b) => deps.senders.dismiss(String(b.key || '')));
   act('remove', (b) => deps.senders.remove(String(b.key || '')));
   act('open', (b) => deps.senders.setOpen(b.open === true), 400);
-  app.post('/api/logout', guard, async (_req, res) => {
-    try { await deps.logout(); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: String(e.message).slice(0, 200) }); }
+  // Answer at once and work in the background, so the page never waits; it polls the status and shows the QR as soon as it exists.
+  const background = (name, fn) => app.post(name, guard, (_req, res) => {
+    res.json({ ok: true });
+    Promise.resolve().then(() => fn && fn()).catch((e) => console.error(`${name} failed:`, e.message));
   });
+  background('/api/logout', () => deps.logout());
+  background('/api/connect', () => deps.connect && deps.connect());
 
   app.post('/send', guard, async (req, res) => {
     if (deps.getState().state !== 'ready') return res.status(503).json({ error: 'WhatsApp is not linked yet (open the bridge page and scan the QR)' });

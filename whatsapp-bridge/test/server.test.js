@@ -118,3 +118,18 @@ test('senders: add a number, approve a waiting sender, remove, open mode; all ne
     assert.strictEqual((await post('/api/senders/remove', { key: snap.allowed[0].key })).status, 200);
   } finally { s.server.close(); }
 });
+
+test('logout and connect answer at once and run in the background', async () => {
+  let ran = [];
+  const s = await start({ logout: async () => { await new Promise((r) => setTimeout(r, 300)); ran.push('logout'); }, connect: async () => { ran.push('connect'); } });
+  try {
+    const t0 = Date.now();
+    const r = await fetch(s.base() + '/api/logout', { method: 'POST', headers: H });
+    assert.strictEqual(r.status, 200);
+    assert.ok(Date.now() - t0 < 200, 'the reply must not wait for the logout to finish');
+    assert.strictEqual((await fetch(s.base() + '/api/connect', { method: 'POST', headers: H })).status, 200);
+    assert.strictEqual((await fetch(s.base() + '/api/connect', { method: 'POST' })).status, 401);
+    await new Promise((r) => setTimeout(r, 500));
+    assert.deepStrictEqual(ran.sort(), ['connect', 'logout']);
+  } finally { s.server.close(); }
+});
