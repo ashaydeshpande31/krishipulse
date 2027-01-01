@@ -8,7 +8,7 @@ const { tokenOk } = require('./lib');
 const LOCAL_HOST = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
 
 /**
- * deps: { token, getState(), getQr(), log (MessageLog), send({to,text}), logout() }
+ * deps: { token, getState(), getQr(), log (MessageLog), senders (SenderControl), send({to,text}), logout() }
  * The page is served with the token filled in (it is only reachable from this laptop), so nobody types it.
  * Everything under /api and /send still needs X-Bridge-Token, which is how the Python API calls /send.
  */
@@ -41,6 +41,16 @@ function createServer(deps) {
     res.json({ state: st.state, qr: st.state === 'qr' ? await deps.getQr() : null });
   });
   app.get('/api/messages', guard, (_req, res) => res.json({ messages: deps.log.list() }));
+  app.get('/api/senders', guard, (_req, res) => res.json(deps.senders.snapshot()));
+  const act = (name, fn, missing = 404) => app.post('/api/senders/' + name, guard, async (req, res) => {
+    const ok = await fn(req.body || {});
+    res.status(ok ? 200 : missing).json(ok ? { ok: true } : { error: name === 'add' ? 'enter the number with country code, digits only' : 'not found' });
+  });
+  act('add', (b) => deps.senders.addNumber(b.phone), 400);
+  act('approve', (b) => deps.senders.approve(String(b.key || '')));
+  act('dismiss', (b) => deps.senders.dismiss(String(b.key || '')));
+  act('remove', (b) => deps.senders.remove(String(b.key || '')));
+  act('open', (b) => deps.senders.setOpen(b.open === true), 400);
   app.post('/api/logout', guard, async (_req, res) => {
     try { await deps.logout(); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: String(e.message).slice(0, 200) }); }
   });

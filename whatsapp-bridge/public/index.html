@@ -32,6 +32,9 @@
   .in { background:#fff; align-self:flex-start; } .out { background:#d9fdd3; align-self:flex-end; }
   .t { display:block; font-size:10.5px; color:var(--mut); margin-top:3px; text-align:right; }
   .empty { color:var(--mut); padding:20px; text-align:center; }
+  .col { display:grid; gap:16px; align-content:start; }
+  h3 { margin:14px 0 4px; font-size:13px; color:var(--mut); }
+  .row { display:flex; gap:8px; }
   .note { font-size:12px; color:var(--mut); margin-top:10px; }
   @media (prefers-reduced-motion:no-preference){ .pill{transition:background .3s} }
   :focus-visible { outline:3px solid #2a7fff; outline-offset:2px; }
@@ -43,6 +46,7 @@
   <p>Link a spare number by QR, then watch farmer questions and replies live.</p>
 </header>
 <main>
+  <div class="col">
   <section class="card" aria-live="polite">
     <h2>Connection <span id="pill" class="pill starting">starting</span></h2>
     <div id="qrBox" hidden>
@@ -63,6 +67,19 @@
     </div>
     <p class="note">Unofficial WhatsApp Web link. The number can be banned by WhatsApp, so use a spare number. Numbers are masked here and messages are kept in memory only.</p>
   </section>
+  <section class="card">
+    <h2>Who can talk to it</h2>
+    <p class="note">Only approved numbers get answers. Add a number, or approve someone who wrote in.</p>
+    <div class="row">
+      <input id="newnum" inputmode="numeric" placeholder="91XXXXXXXXXX" aria-label="Phone number with country code, digits only">
+      <button class="primary" id="addnum">Add</button>
+    </div>
+    <p id="numerr" class="note" role="alert"></p>
+    <h3>Approved</h3><div id="allowed"></div>
+    <h3>Waiting for approval</h3><div id="pending"></div>
+    <p class="note"><label><input type="checkbox" id="open" style="width:auto"> Answer everyone who writes first (no approval)</label></p>
+  </section>
+  </div>
   <section class="card">
     <h2>Live chat</h2>
     <div class="chat">
@@ -100,10 +117,33 @@
       $('linked').textContent = st.linked || '-';
       $('recv').textContent = st.received; $('sent').textContent = st.sent24h;
       $('ign').textContent = st.ignored ? st.ignored + ' - ' + st.lastIgnored : '0';
-      $('allow').textContent = st.allowlist ? st.allowlist + ' number(s)' : 'OFF (anyone who writes first)';
+      $('allow').textContent = st.open ? 'OPEN (anyone who writes first)' : st.allowlist + ' approved';
       draw((await get('/api/messages')).messages);
+      drawSenders(await get('/api/senders'));
     } catch (e) { $('pill').textContent = e.message === 'token' ? 'restart the bridge' : 'bridge not reachable'; }
   }
+  async function post(path, body) {
+    return fetch(path, { method: 'POST', headers: { ...H(), 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  }
+  function drawSenders(s) {
+    $('allowed').innerHTML = s.allowed.length
+      ? s.allowed.map((a) => `<div class="kv"><span>${esc(a.who)}</span><button data-act="remove" data-k="${esc(a.key)}">Remove</button></div>`).join('')
+      : '<div class="note">Nobody yet</div>';
+    $('pending').innerHTML = s.pending.length
+      ? s.pending.map((p) => `<div class="kv"><span>${esc(p.who)}<br><small>${esc(p.preview)}</small></span><span><button class="primary" data-act="approve" data-k="${esc(p.key)}">Approve</button> <button data-act="dismiss" data-k="${esc(p.key)}">Ignore</button></span></div>`).join('')
+      : '<div class="note">None</div>';
+    $('open').checked = !!s.open;
+  }
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    await post('/api/senders/' + b.dataset.act, { key: b.dataset.k }); tick();
+  });
+  $('addnum').onclick = async () => {
+    const r = await post('/api/senders/add', { phone: $('newnum').value });
+    $('numerr').textContent = r.ok ? '' : 'Enter the number with country code, digits only (for example 919876543210).';
+    if (r.ok) $('newnum').value = ''; tick();
+  };
+  $('open').onchange = async () => { await post('/api/senders/open', { open: $('open').checked }); tick(); };
   function draw(all) {
     const by = {};
     all.forEach((m) => { (by[m.key] = by[m.key] || { who: m.who, items: [] }).items.push(m); });

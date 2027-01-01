@@ -1,6 +1,8 @@
 'use strict';
 // Pure helpers (no WhatsApp, no network) so they can be tested without a phone.
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const nodePath = require('node:path');
 
 /** Digits only: "+91 98765-43210" -> "919876543210". */
 function digits(value) {
@@ -112,4 +114,88 @@ class MessageLog {
   clear() { this.items = []; }
 }
 
-module.exports = { digits, toChatId, parseAllowlist, isPersonalChat, isAllowed, shouldHandle, tokenOk, makeQueue, jitter, maskPhone, contactKey, MessageLog };
+/** Who may talk to the bot. Saved in a git-ignored file so approvals survive a restart. */
+class AllowStore {
+  constructor(file = null, seed = []) {
+    this.file = file;
+    this.ids = new Set();
+    this.open = false;
+    if (file) {
+      try {
+        const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+        (j.ids || []).forEach((i) => { const d = digits(i); if (d) this.ids.add(d); });
+        this.open = !!j.open;
+      } catch (_) { /* first run */ }
+    }
+    seed.forEach((i) => { const d = digits(i); if (d) this.ids.add(d); });
+    this._save();
+  }
+  _save() {
+    if (!this.file) return;
+    try {
+      fs.mkdirSync(nodePath.dirname(this.file), { recursive: true });
+      fs.writeFileSync(this.file, JSON.stringify({ ids: [...this.ids], open: this.open }));
+    } catch (_) { /* cosmetic: approvals just will not survive a restart */ }
+  }
+  permits(ids) { return this.open || ids.some((i) => this.ids.has(digits(i))); }
+  add(id) {
+    const d = digits(id);
+    if (!/^\d{7,20}$/.test(d)) return false;
+    this.ids.add(d); this._save(); return true;
+  }
+  removeByKey(key) {
+    for (const i of this.ids) {
+      if (contactKey(i) === key) { this.ids.delete(i); this._save(); return true; }
+    }
+    return false;
+  }
+  setOpen(b) { this.open = !!b; this._save(); }
+  list() { return [...this.ids].map((i) => ({ key: contactKey(i), who: maskPhone(i) })); }
+  get size() { return this.ids.size; }
+}
+
+/** Senders who wrote in but are not approved yet. Keeps their latest message so it is answered on approval. */
+class PendingSenders {
+  constructor(max = 20, clock = () => Date.now()) { this.max = max; this.clock = clock; this.map = new Map(); }
+  add(id, held) {
+    const d = digits(id);
+    this.map.delete(d);
+    this.map.set(d, { id: d, at: this.clock(), held });
+    while (this.map.size > this.max) this.map.delete(this.map.keys().next().value);
+  }
+  list() {
+    return [...this.map.values()].reverse().map((p) => ({
+      key: contactKey(p.id), who: maskPhone(p.id), preview: String((p.held && p.held.text) || '').slice(0, 80), at: p.at,
+    }));
+  }
+  takeByKey(key) {
+    for (const [d, p] of this.map) {
+      if (contactKey(d) === key) { this.map.delete(d); return p; }
+    }
+    return null;
+  }
+  remove(id) { this.map.delete(digits(id)); }
+}
+
+/** What the page's buttons do. `forward(held)` sends a held message on to the API once its sender is approved. */
+class SenderControl {
+  constructor(allow, pending, forward = null) { this.allow = allow; this.pending = pending; this.forward = forward; }
+  snapshot() { return { allowed: this.allow.list(), pending: this.pending.list(), open: this.allow.open }; }
+  addNumber(phone) {
+    const d = digits(phone);
+    if (!/^\d{7,15}$/.test(d)) return false;
+    this.allow.add(d); this.pending.remove(d); return true;
+  }
+  async approve(key) {
+    const p = this.pending.takeByKey(key);
+    if (!p) return false;
+    this.allow.add(p.id);
+    if (p.held && this.forward) await this.forward(p.held);
+    return true;
+  }
+  dismiss(key) { return !!this.pending.takeByKey(key); }
+  remove(key) { return this.allow.removeByKey(key); }
+  setOpen(b) { this.allow.setOpen(b); return true; }
+}
+
+module.exports = { AllowStore, PendingSenders, SenderControl, digits, toChatId, parseAllowlist, isPersonalChat, isAllowed, shouldHandle, tokenOk, makeQueue, jitter, maskPhone, contactKey, MessageLog };

@@ -83,3 +83,22 @@ test('hidden (@lid) senders are accepted for lookup, then checked against the al
   assert.ok(!isAllowed('919000000002', allow));
   assert.ok(isAllowed('919000000002', new Set()));
 });
+
+test('allow store saves approvals to a file and only approved numbers pass', () => {
+  const fs = require('node:fs'); const os = require('node:os'); const nodePath = require('node:path');
+  const { AllowStore, PendingSenders } = require('../lib');
+  const file = nodePath.join(fs.mkdtempSync(nodePath.join(os.tmpdir(), 'kp-')), 'a', 'allowed.json');
+  const a = new AllowStore(file, ['919000000001']);
+  assert.ok(a.permits(['919000000001']) && a.permits(['x', '+91 90000 00001']));
+  assert.ok(!a.permits(['919000000002']) && !a.permits(['']));
+  assert.ok(a.add('2345678901234') && !a.add('12'));
+  const b = new AllowStore(file);                                  // a restart: approvals are still there
+  assert.ok(b.permits(['2345678901234']) && b.size === 2);
+  a.setOpen(true); assert.ok(new AllowStore(file).permits(['919999999999']));
+  const key = b.list()[0].key; assert.ok(b.removeByKey(key) && b.size === 1 && !b.removeByKey('nope'));
+  const p = new PendingSenders(2);
+  p.add('111111111111', { text: 'one' }); p.add('222222222222', { text: 'two' }); p.add('333333333333', { text: 'three' });
+  assert.strictEqual(p.list().length, 2);                          // oldest dropped
+  assert.strictEqual(p.list()[0].preview, 'three');
+  assert.ok(!JSON.stringify(p.list()).includes('333333333333'));
+});

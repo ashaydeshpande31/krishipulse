@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { createServer } = require('../server');
-const { MessageLog } = require('../lib');
+const { MessageLog, AllowStore, PendingSenders, SenderControl } = require('../lib');
 
 const TOKEN = 'test-token-123456';
 async function start(overrides = {}) {
@@ -10,7 +10,7 @@ async function start(overrides = {}) {
   let state = { state: 'ready', linked: '•••• 3210', allowlist: 1, api: 'x', sent24h: 0, received: 0 };
   const sent = [];
   const deps = {
-    token: TOKEN, log, getState: () => state, getQr: async () => 'data:image/png;base64,AAAA',
+    token: TOKEN, log, senders: new SenderControl(new AllowStore(null), new PendingSenders(), async () => {}), getState: () => state, getQr: async () => 'data:image/png;base64,AAAA',
     send: async (job) => { sent.push(job); return 'id-' + sent.length; }, logout: async () => { state = { ...state, state: 'starting' }; },
     ...overrides,
   };
@@ -88,5 +88,33 @@ test('the page is served with the token filled in, and only to this laptop', asy
       req.on('error', reject); req.end();
     });
     assert.strictEqual(evil, 403);
+  } finally { s.server.close(); }
+});
+
+test('senders: add a number, approve a waiting sender, remove, open mode; all need the token', async () => {
+  const forwarded = [];
+  const allow = new AllowStore(null);
+  const pending = new PendingSenders();
+  const senders = new SenderControl(allow, pending, async (held) => { forwarded.push(held); });
+  const s = await start({ senders });
+  const post = (path, body, headers = H) => fetch(s.base() + path, { method: 'POST', headers, body: JSON.stringify(body) });
+  try {
+    assert.strictEqual((await fetch(s.base() + '/api/senders')).status, 401);
+    assert.strictEqual((await post('/api/senders/add', { phone: '919876543210' }, { 'Content-Type': 'application/json' })).status, 401);
+    assert.strictEqual((await post('/api/senders/add', { phone: 'abc' })).status, 400);
+    assert.strictEqual((await post('/api/senders/add', { phone: '+91 98765 43210' })).status, 200);
+    pending.add('2345678901234', { text: 'hi', body: { from: '2345678901234@c.us', text: 'hi' } });
+    let snap = await (await fetch(s.base() + '/api/senders', { headers: H })).json();
+    assert.strictEqual(snap.allowed.length, 1);
+    assert.strictEqual(snap.pending.length, 1);
+    assert.ok(!JSON.stringify(snap).includes('9876543210') && !JSON.stringify(snap).includes('2345678901234'));   // masked
+    assert.strictEqual((await post('/api/senders/approve', { key: 'nope' })).status, 404);
+    assert.strictEqual((await post('/api/senders/approve', { key: snap.pending[0].key })).status, 200);
+    assert.strictEqual(forwarded.length, 1);                              // the held "hi" is answered after approval
+    assert.ok(allow.permits(['2345678901234']) && allow.permits(['919876543210']) && !allow.permits(['919000000009']));
+    assert.strictEqual((await post('/api/senders/open', { open: true })).status, 200);
+    assert.ok(allow.permits(['919000000009']));
+    snap = await (await fetch(s.base() + '/api/senders', { headers: H })).json();
+    assert.strictEqual((await post('/api/senders/remove', { key: snap.allowed[0].key })).status, 200);
   } finally { s.server.close(); }
 });
