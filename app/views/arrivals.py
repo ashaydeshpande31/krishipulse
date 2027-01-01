@@ -50,22 +50,23 @@ m[1].metric(L("Latest week", "ताजा आठवडा"), f"{wk.iloc[-1]:,.0
 m[2].metric(L("Average per day", "दिवसाची सरासरी"), f"{daily.mean():,.0f}")
 
 flag = A.detect_unusual(A.daily_arrivals(arr, crop, market))
-ch = alt.Chart(daily.rename("qtl").reset_index()).mark_line(color="#4f8fd6").encode(x=alt.X("date:T", title=None), y=alt.Y("qtl:Q", title=L("quintals/day", "क्विंटल/दिवस")))
+ch = alt.Chart(daily.rename("qtl").reset_index()).mark_line(color=ui.BLUE, strokeWidth=2.2).encode(x=alt.X("date:T", title=None), y=alt.Y("qtl:Q", title=L("quintals/day", "क्विंटल/दिवस")))
 if len(flag):
     f = flag[(flag["date"] >= pd.Timestamp(start)) & (flag["date"] <= pd.Timestamp(end))]
     ch = ch + alt.Chart(f).mark_point(color="#e53935", size=80, filled=True).encode(x="date:T", y="value:Q", tooltip=["date", "value", "baseline"])
-st.subheader(L("Daily arrivals", "दैनिक आवक"))
-st.altair_chart(ch.properties(height=280), width="stretch")
+ui.section_header("Daily arrivals", "दैनिक आवक", "🚚")
+ui.chart(ch.properties(height=280), L("Line chart of daily arrivals in quintals; red dots mark unusual days.", "दैनिक आवकेचा (क्विंटल) रेषा आलेख; लाल ठिपके असामान्य दिवस दर्शवतात."))
 st.caption(L("Red dots = unusual days compared with the previous 28 days (robust statistical test; needs at least 56 days of data).",
              "लाल ठिपके = मागील २८ दिवसांच्या तुलनेत असामान्य दिवस (सांख्यिकी चाचणी; किमान ५६ दिवसांचा डेटा हवा)."))
 
-st.subheader(L("Weekly arrivals vs weekly average price", "साप्ताहिक आवक व साप्ताहिक सरासरी भाव"))
+ui.section_header("Weekly arrivals vs weekly average price", "साप्ताहिक आवक व साप्ताहिक सरासरी भाव", "📊")
 pw = b.prices[(b.prices["commodity"] == crop) & (b.prices["market"] == market)].groupby("date")["modal_price"].mean().resample("W").mean().rename("price")
 j = pd.concat([A.weekly_arrivals(arr, crop, market).rename("arrivals"), pw], axis=1).dropna().reset_index()
 if len(j):
     base = alt.Chart(j).encode(x=alt.X("date:T", title=None))
-    st.altair_chart(alt.layer(base.mark_bar(color="#4f8fd6", opacity=.6).encode(y=alt.Y("arrivals:Q", title=L("arrivals (qtl)", "आवक (क्विं.)"))),
-                              base.mark_line(color="#f9a825").encode(y=alt.Y("price:Q", title="₹", scale=alt.Scale(zero=False)))).resolve_scale(y="independent").properties(height=280), width="stretch")
+    ui.chart(alt.layer(base.mark_bar(color=ui.BLUE, opacity=.6).encode(y=alt.Y("arrivals:Q", title=L("arrivals (qtl)", "आवक (क्विं.)"))),
+                       base.mark_line(color=ui.AMBER, strokeWidth=2.5).encode(y=alt.Y("price:Q", title="₹", scale=alt.Scale(zero=False)))).resolve_scale(y="independent").properties(height=280),
+             L("Weekly arrivals as bars and weekly average price as a line.", "साप्ताहिक आवक स्तंभांनी व साप्ताहिक सरासरी भाव रेषेने दर्शवला आहे."))
 r = A.price_vs_arrival(arr, b.prices, crop, market)
 if r["status"] == "ok":
     st.metric("Spearman ρ", f"{r['rho']:+.2f}", help=f"n = {r['n']} weeks")
@@ -73,11 +74,11 @@ st.caption(r["note"])
 
 g1, g2 = st.columns(2)
 with g1:
-    st.subheader(L("Mandi-wise", "बाजारनिहाय"))
+    ui.section_header("Mandi-wise", "बाजारनिहाय", "🏪")
     st.dataframe(A.compare_by(arr, "market", crop, None, start, end).round(0), hide_index=True, width="stretch")
 with g2:
-    st.subheader(L("Crop-wise (this mandi)", "पीकनिहाय (हा बाजार)"))
+    ui.section_header("Crop-wise (this mandi)", "पीकनिहाय (हा बाजार)", "🌱")
     st.dataframe(A.compare_by(arr, "commodity", None, market, start, end).round(0), hide_index=True, width="stretch")
 if len(flag):
-    st.subheader(L("Unusual days", "असामान्य दिवस"))
+    ui.section_header("Unusual days", "असामान्य दिवस", "🔎")
     st.dataframe(flag.tail(15).round(1), hide_index=True, width="stretch")

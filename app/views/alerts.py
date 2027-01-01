@@ -31,7 +31,7 @@ with st.form("add_rule", clear_on_submit=True):
         st.rerun()
 
 if rules:
-    st.subheader(L("Your rules", "तुमचे नियम"))
+    ui.section_header("Your rules", "तुमचे नियम", "📋")
     for i, r in enumerate(list(rules)):
         c1, c2 = st.columns([6, 1])
         c1.write(f"{r['kind']} · {ui.crop_name(r['crop'])} · {ui.mandi_name(r['market'])} · {r['threshold']:g}")
@@ -40,7 +40,7 @@ if rules:
             st.rerun()
 
 active = AL.evaluate_rules([AL.Rule(**r) for r in rules], b.prices, b.arrivals)
-st.subheader(L("Triggered now", "सध्या लागू"))
+ui.section_header("Triggered now", "सध्या लागू", "🚨")
 if not rules:
     ui.empty_state("No rules yet. Add one above.", "अजून नियम नाहीत. वर एक जोडा.")
 elif not active:
@@ -50,7 +50,7 @@ for a in active:
 if any(r["kind"] == "arrival" for r in rules) and not b.arrivals is not None:
     st.caption(L("Arrival alerts need arrival data, which this data source does not have.", "आवक सूचनांसाठी आवक माहिती हवी, जी या स्रोतात नाही."))
 
-st.subheader(L("Daily market summary", "दैनिक बाजार सारांश"))
+ui.section_header("Daily market summary", "दैनिक बाजार सारांश", "📰")
 en, mr = AL.daily_summary(b.advisories, p.get("crops") or None, p.get("mandis") or None)
 txt = mr if ui.lang() == ui.MR else en
 st.text(txt)

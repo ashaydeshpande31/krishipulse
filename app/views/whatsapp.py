@@ -39,6 +39,8 @@ st.caption(L("KrishiPulse Anywhere: farmers ask prices and forecasts on WhatsApp
              "messaging allowance: when it is used up, questions are saved in a queue and no extra message is sent.",
              "कृषीपल्स एनीव्हेअर: शेतकरी व्हॉट्सअ‍ॅपवर भाव व अंदाज विचारतात. हे पान मोफत मेसेज मर्यादेचे संरक्षण करते: "
              "मर्यादा संपल्यावर प्रश्न रांगेत जतन होतात आणि अतिरिक्त मेसेज पाठवला जात नाही."))
+ui.chips(ui.chip(L("Phone numbers are never shown", "फोन नंबर कधीही दाखवले जात नाहीत"), "good", "🔒"),
+         ui.chip(L("Nothing here sends a real WhatsApp message", "येथून प्रत्यक्ष व्हॉट्सअ‍ॅप मेसेज पाठवला जात नाही"), "info", "ℹ️"))
 now = datetime.now(timezone.utc)
 settings = Settings.from_env()
 conn = adm.connection(settings)
@@ -84,7 +86,7 @@ if source == "sim":
     snap_settings, store = sim.settings, sim.store
     now = sim.now
     log = pd.DataFrame(st.session_state.get("wa_sim_log", []), columns=["farmer", "message", "result"])
-    st.subheader(L("What happened to each message", "प्रत्येक संदेशाचे काय झाले"))
+    ui.section_header("What happened to each message", "प्रत्येक संदेशाचे काय झाले", "📨")
     st.dataframe(log, hide_index=True, width="stretch")
     if st.session_state.get("wa_recover"):
         st.success(L(f"Recovery result: {st.session_state['wa_recover']}", f"रांग पूर्ण करण्याचा निकाल: {st.session_state['wa_recover']}"))
@@ -95,7 +97,7 @@ else:
 snap = adm.snapshot(snap_settings, store, now)
 u = snap["usage"]
 
-st.subheader(L("Monthly usage", "मासिक वापर"))
+ui.section_header("Monthly usage", "मासिक वापर", "📊")
 level_txt = {"ok": L("OK", "ठीक"), "warning": L("80% warning", "80% इशारा"),
              "high": L("90% high usage", "90% जास्त वापर"), "exhausted": L("Free allowance exhausted", "मोफत मर्यादा संपली")}
 st.progress(min(u["usage_pct"] / 100, 1.0))

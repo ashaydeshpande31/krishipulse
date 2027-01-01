@@ -28,3 +28,10 @@
 ## WhatsApp assistant: who did what (honest split)
 - **IBM Bob:** the foundation (webhook, store, free allowance guardian, sender, STT hook, `docs/WHATSAPP_PLAN.md`) and 95 mocked tests. Commit `de4257f`. Add your Bob screenshots for these two sessions to the table above.
 - **Claude (not Bob):** question answering, recovery, alerts, admin page, FastAPI service, simulation, their tests and `docs/WHATSAPP_SETUP.md`.
+
+## UI polish
+IBM Bob (Agent mode) did this in three passes. Add your Bob screenshots for each pass under `docs/screenshots/`.
+- **Plan:** read `app/main.py`, all 10 `app/views/*.py`, `app/app.py` and `tests/test_app_smoke.py`, then listed every page and what had to stay (nothing removed, renamed or moved; no logic changes outside the UI files).
+- **Code:** one design system in `app/kplib/ui.py` (CSS injected once from `main.py`, `card()`, `kpi()`/`kpi_row()`, `chip()`, `section_header()`, `chart()`); Dashboard hero with CSS-only count-up KPIs, "Today's best action", "Start guided demo" tour (7 steps, `st.page_link`), "Under the hood" section; section headers, chips, spinners and one chart palette on the other pages; language switch moved to the top of the sidebar; mobile stacking, 44px+ tap targets, keyboard focus outlines, chart descriptions for screen readers; `app/.streamlit/config.toml` (green primary colour).
+- **Review:** ran the AppTest smoke tests in English and Marathi after the page edits, drove the guided tour with AppTest, and looked at headless-Chrome screenshots (light, dark, 390px mobile, Marathi). Fixed what the screenshots showed (hero hidden under the top bar, vertical chart labels).
+- **Limits (honest notes):** "Under the hood" lists only what is in the repo; the bundled demo summaries come from the rule-based template, not the Foundation Model, and the page says so. `app/app.py` (Price Forecast) was not edited; it gets the new CSS and sidebar only. No web font is loaded (works offline on Databricks); Streamlit's bundled font is used with a system fallback stack for Devanagari.

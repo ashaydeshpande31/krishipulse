@@ -8,7 +8,11 @@ from kplib import ui
 
 st.set_page_config(page_title="KrishiPulse", page_icon="🌾", layout="wide")
 ui.inject_css()
-lang = st.sidebar.radio("Language / भाषा", ui.LANGS, key="kp_lang")
+# Language switch first (CSS puts the sidebar content above the page list), then the brand line.
+lang = st.sidebar.radio("Language / भाषा", ui.LANGS, key="kp_lang", horizontal=True)
+st.sidebar.markdown('<div class="kp-brand">🌾 KrishiPulse</div>'
+                    f'<div class="kp-brand-sub">{ui.L("Mandi prices and decisions for farmers", "शेतकऱ्यांसाठी बाजारभाव व निर्णय")}</div>',
+                    unsafe_allow_html=True)
 
 NAV = [("views/dashboard.py", "dashboard", "Dashboard", "डॅशबोर्ड", "🏠"),
        ("views/prices.py", "prices", "Mandi Prices", "बाजारभाव", "💹"),
@@ -23,4 +27,6 @@ NAV = [("views/dashboard.py", "dashboard", "Dashboard", "डॅशबोर्�
        ("views/whatsapp.py", "whatsapp", "WhatsApp Assistant", "व्हॉट्सअ‍ॅप सहाय्यक", "📲")]
 pages = [st.Page(path, title=(mr if lang == ui.MR else en), icon=icon, url_path=url, default=(url == "dashboard"))
          for path, url, en, mr, icon in NAV]
-st.navigation(pages).run()
+nav = st.navigation(pages)
+ui.tour_sidebar_hint()
+nav.run()

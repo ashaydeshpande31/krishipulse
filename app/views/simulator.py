@@ -75,19 +75,19 @@ if not df["complete"].dropna().all():
 ok = df[df["status"] == "ok"].copy()
 ok["scenario"] = ok["key"].map(label)
 xs = alt.X("scenario:N", sort=list(ok["scenario"]), title=None, axis=alt.Axis(labelAngle=-20, labelLimit=160))
-layers = alt.Chart(ok).mark_point(color="#f9a825", size=140, filled=True).encode(
+layers = alt.Chart(ok).mark_point(color=ui.AMBER, size=140, filled=True).encode(
     x=xs, y=alt.Y("net_known:Q", scale=alt.Scale(zero=False), title="₹"), tooltip=["scenario", "net_known"])
 rng = ok.dropna(subset=["net_low"])
 rng = rng[rng["key"] != "today"]
 if len(rng):
     layers = alt.Chart(rng).mark_rule(color="#888", size=4).encode(x=xs, y=alt.Y("net_low:Q", scale=alt.Scale(zero=False)), y2="net_high:Q") + layers
-st.altair_chart(layers.properties(height=300), width="stretch")
+ui.chart(layers.properties(height=300), L("Estimated net for each selling scenario, with a range where enough back-test samples exist.", "प्रत्येक विक्री पर्यायासाठी अंदाजे निव्वळ; पुरेसे चाचणी नमुने असल्यास श्रेणीसह."))
 st.caption(L("Dots = estimated net on known costs. Grey line = 80% range from past forecast errors (shown only when enough back-test samples exist).",
              "ठिपका = ज्ञात खर्चानुसार अंदाजे निव्वळ. राखाडी रेषा = मागील अंदाज-चुकांवर आधारित ८०% श्रेणी (पुरेसे नमुने असतानाच दाखवली जाते)."))
 
 pts = fc.get("points", {})
 if pts:
-    st.subheader(L("Forecast model and validation", "अंदाज मॉडेल व पडताळणी"))
+    ui.section_header("Forecast model and validation", "अंदाज मॉडेल व पडताळणी", "🧪")
     mt = pd.DataFrame([{L("Horizon (days)", "कालावधी (दिवस)"): h, L("Model", "मॉडेल"): v["model"], "MAE ₹": round(v["mae"], 1), "RMSE ₹": round(v["rmse"], 1),
                         "MAPE %": round(v["mape"], 2), L("Beats naive baseline", "साध्या मॉडेलपेक्षा चांगले"): {True: "✔", False: "✘", None: "—"}[v["beats_naive"]],
                         L("Back-test origins", "चाचणी संख्या"): v["n_origins"],

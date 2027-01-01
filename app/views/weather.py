@@ -17,7 +17,8 @@ loc = st.selectbox(L("Location", "ठिकाण"), locs, index=locs.index(defa
 lat, lon = weather.LOCATIONS[loc]
 st.caption(L(f"Approximate town coordinates: {lat}, {lon}", f"शहराचे अंदाजे निर्देशांक: {lat}, {lon}"))
 
-res = ui.weather_client().forecast(lat, lon)
+with st.spinner(L("Fetching the latest weather…", "ताजे हवामान मिळवत आहे…")):
+    res = ui.weather_client().forecast(lat, lon)
 data, is_demo = res.data, False
 if res.status in ("ok",):
     st.success(L("Live data", "थेट माहिती"))
@@ -48,20 +49,24 @@ else:
 
 d = data["daily"]
 if len(d):
-    st.subheader(L("7-day outlook", "७ दिवसांचा अंदाज"))
+    ui.section_header("7-day outlook", "७ दिवसांचा अंदाज", "🗓️")
     t = d.melt("date", ["tmax_c", "tmin_c"], var_name="k", value_name="temp")
     t["k"] = t["k"].map({"tmax_c": L("Max °C", "कमाल °C"), "tmin_c": L("Min °C", "किमान °C")})
     c1, c2 = st.columns(2)
-    c1.altair_chart(alt.Chart(t).mark_line(point=True).encode(x=alt.X("date:T", title=None), y=alt.Y("temp:Q", title="°C", scale=alt.Scale(zero=False)),
-                                                              color=alt.Color("k:N", title=None)).properties(height=260), width="stretch")
-    c2.altair_chart(alt.Chart(d).mark_bar(color="#4f8fd6").encode(x=alt.X("date:T", title=None), y=alt.Y("rain_mm:Q", title="mm")).properties(height=260), width="stretch")
+    with c1:
+        ui.chart(alt.Chart(t).mark_line(point=True, strokeWidth=2.5).encode(x=alt.X("date:T", title=None), y=alt.Y("temp:Q", title="°C", scale=alt.Scale(zero=False)),
+                                                                           color=alt.Color("k:N", title=None)).properties(height=260),
+                 L("Line chart of daily maximum and minimum temperature for the next 7 days.", "पुढील ७ दिवसांच्या दैनिक कमाल व किमान तापमानाचा रेषा आलेख."))
+    with c2:
+        ui.chart(alt.Chart(d).mark_bar(color=ui.BLUE, cornerRadiusTopLeft=5, cornerRadiusTopRight=5).encode(x=alt.X("date:T", title=None), y=alt.Y("rain_mm:Q", title="mm")).properties(height=260),
+                 L("Bar chart of expected daily rain for the next 7 days.", "पुढील ७ दिवसांच्या अपेक्षित दैनिक पावसाचा स्तंभ आलेख."))
     st.caption(L("Left: daily max and min temperature. Right: expected daily rain.", "डावीकडे: दैनिक कमाल व किमान तापमान. उजवीकडे: अपेक्षित दैनिक पाऊस."))
     rain = d["rain_mm"].fillna(0)
     if rain.sum() >= 10:
         st.info(L(f"About {rain.sum():.0f} mm of rain is expected over the next 7 days. If you plan to store or move produce, protect it from moisture.",
                   f"पुढील ७ दिवसांत सुमारे {rain.sum():.0f} मिमी पाऊस अपेक्षित आहे. माल साठवणार किंवा वाहून नेणार असाल तर ओलाव्यापासून जपा."))
 
-st.subheader(L("Weather and prices", "हवामान आणि भाव"))
+ui.section_header("Weather and prices", "हवामान आणि भाव", "🌾")
 if b.synthetic:
     st.info(L("The price data in this app is synthetic sample data, so no relationship between weather and prices is calculated. "
               "With real historical prices this page can show an association — but association is not causation.",

@@ -50,7 +50,7 @@ best = finance.best_net(df)
 if best["market"] is None:
     st.error(L("No usable price is available for the selected mandis.", "निवडलेल्या बाजारांसाठी वापरण्यायोग्य भाव उपलब्ध नाही."))
 else:
-    with st.container(border=True):
+    with st.container(border=True, key="kp-card-best"):
         st.markdown(ui.tag("est", "Estimate", "अंदाज") + L("Highest estimated net realization (on the costs you entered)",
                                                          "सर्वाधिक अंदाजे निव्वळ मिळकत (तुम्ही भरलेल्या खर्चानुसार)"), unsafe_allow_html=True)
         m1, m2 = st.columns(2)
@@ -67,10 +67,10 @@ for r in df.itertuples():
         st.warning(L(f"{r.market}: price is older than the other mandis ({pd.to_datetime(r.date).date()}); excluded from the best-mandi pick.",
                      f"{ui.mandi_name(r.market)}: भाव इतर बाजारांपेक्षा जुना आहे ({pd.to_datetime(r.date).date()}); सर्वोत्तम निवडीतून वगळला."))
 
-st.subheader(L("Mandi comparison", "बाजार तुलना"))
+ui.section_header("Mandi comparison", "बाजार तुलना", "⚖️")
 cols = st.columns(min(3, max(1, len(df))))
 for i, r in enumerate(df.sort_values("rank_net", na_position="last").itertuples()):
-    with cols[i % len(cols)].container(border=True):
+    with cols[i % len(cols)].container(border=True, key=f"kp-card-mandi-{i}"):
         badge = "🏆 " if (best["market"] == r.market) else ""
         st.markdown(f"**{badge}{ui.mandi_name(r.market)}**")
         st.metric(L("Modal price", "सर्वसाधारण भाव"), ui.inr(r.modal_price),
@@ -90,16 +90,16 @@ if not plot.empty:
     with g1:
         st.markdown("**" + L("Price comparison (₹/quintal)", "भाव तुलना (₹/क्विंटल)") + "**")
         rng = alt.Chart(plot).mark_rule(color="#888", size=3).encode(x=alt.X("mandi:N", sort="-y", title=None), y=alt.Y("min_price:Q", scale=alt.Scale(zero=False), title="₹"), y2="max_price:Q")
-        pt = alt.Chart(plot).mark_point(color="#2e7d32", size=110, filled=True).encode(x=alt.X("mandi:N", sort="-y"), y="modal_price:Q", tooltip=["mandi", "min_price", "modal_price", "max_price"])
-        st.altair_chart((rng + pt).properties(height=260), width="stretch")
+        pt = alt.Chart(plot).mark_point(color=ui.GREEN, size=110, filled=True).encode(x=alt.X("mandi:N", sort="-y"), y="modal_price:Q", tooltip=["mandi", "min_price", "modal_price", "max_price"])
+        ui.chart((rng + pt).properties(height=260), L("Min to max price range and modal price for each mandi.", "प्रत्येक बाजारासाठी किमान ते कमाल भाव श्रेणी व सर्वसाधारण भाव."))
         st.caption(L("Grey line = min to max; green dot = modal price.", "राखाडी रेषा = किमान ते कमाल; हिरवा ठिपका = सर्वसाधारण भाव."))
     with g2:
         st.markdown("**" + L("Estimated net realization (₹)", "अंदाजे निव्वळ मिळकत (₹)") + "**")
-        bar = alt.Chart(plot).mark_bar(color="#f9a825").encode(x=alt.X("mandi:N", sort="-y", title=None), y=alt.Y("net_known:Q", scale=alt.Scale(zero=False), title="₹"),
-                                                                 tooltip=["mandi", "net_known"])
-        st.altair_chart(bar.properties(height=260), width="stretch")
+        bar = alt.Chart(plot).mark_bar(color=ui.AMBER, cornerRadiusTopLeft=5, cornerRadiusTopRight=5).encode(x=alt.X("mandi:N", sort="-y", title=None), y=alt.Y("net_known:Q", scale=alt.Scale(zero=False), title="₹"),
+                                                                                                                tooltip=["mandi", "net_known"])
+        ui.chart(bar.properties(height=260), L("Estimated net realization for each mandi.", "प्रत्येक बाजारासाठी अंदाजे निव्वळ मिळकत."))
 
-st.subheader(L("Expense breakdown", "खर्चाचे तपशील"))
+ui.section_header("Expense breakdown", "खर्चाचे तपशील", "🧾")
 bd = df[["market", "gross", "transport", "other", "net_known"]].copy()
 bd["market"] = bd["market"].map(ui.mandi_name)
 for c in ("gross", "transport", "other", "net_known"):

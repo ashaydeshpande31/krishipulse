@@ -13,6 +13,7 @@ ui.page_title("Farmer Profile", "शेतकरी प्रोफाइल", "
 st.caption(L("Optional. Set your crops and mandis once and the dashboard, calculators and assistant will use them. No account or phone number needed.",
              "ऐच्छिक. तुमची पिके व बाजार एकदा निवडा; डॅशबोर्ड, कॅल्क्युलेटर व सहाय्यक ते वापरतील. खाते किंवा फोन नंबर आवश्यक नाही."))
 
+ui.chips(ui.chip(L("No account needed", "खाते आवश्यक नाही"), "good", "🔒"), ui.chip(L("No phone number asked", "फोन नंबर विचारला जात नाही"), "good", "📵"))
 with st.form("profile_form"):
     c1, c2 = st.columns(2)
     name = c1.text_input(L("Name (optional)", "नाव (ऐच्छिक)"), p["name"], max_chars=60)
@@ -42,7 +43,7 @@ if saved:
         st.success(L("Profile saved for this session.", "प्रोफाइल या सत्रासाठी जतन केले."))
         st.rerun()
 
-st.subheader(L("Keep your profile", "तुमचे प्रोफाइल सांभाळा"))
+ui.section_header("Keep your profile", "तुमचे प्रोफाइल सांभाळा", "💾")
 st.caption(L("This app does not keep a user database. Download your profile to reuse it next time, or upload a saved one.",
              "या अ‍ॅपमध्ये वापरकर्ता डेटाबेस नाही. पुढच्या वेळी वापरण्यासाठी प्रोफाइल डाउनलोड करा किंवा जतन केलेले अपलोड करा."))
 x1, x2 = st.columns(2)
