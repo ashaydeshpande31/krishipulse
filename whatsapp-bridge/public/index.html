@@ -4,195 +4,163 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>KrishiPulse WhatsApp link</title>
+<title>KrishiPulse WhatsApp</title>
 <style>
-  :root { --bg:#f4faf6; --panel:#ffffff; --ink:#10261a; --mut:#5a6d62; --bd:#d9e8df; --g:#0f9d58; --g-d:#0b7a44; --g-l:#e3f6ea; --warn:#fff4d6; --warn-i:#7a5200; --bad:#fde8e8; --bad-i:#a12626; --chat:#efeae2; --in:#ffffff; --out:#d9fdd3; --shadow:0 1px 3px rgba(0,0,0,.06); }
-  [data-theme="dark"] { --bg:#0c1511; --panel:#131f19; --ink:#e6f2ea; --mut:#93a89b; --bd:#23362c; --g:#2fd17f; --g-d:#1fae66; --g-l:#12301f; --warn:#3a2f0c; --warn-i:#f3cf72; --bad:#3a1515; --bad-i:#ff9b9b; --chat:#0f1a14; --in:#1c2b23; --out:#145c38; --shadow:none; }
+  :root { --bg:#f4faf6; --panel:#fff; --ink:#10261a; --mut:#5a6d62; --bd:#dcebe2; --g:#0f9d58; --g-d:#0b7a44; --g-l:#e3f6ea; --head:#0b5d3b; --warn:#fff4d6; --warn-i:#7a5200; --bad:#d93025; --chat:#efeae2; --in:#fff; --out:#d9fdd3; }
+  [data-theme="dark"] { --bg:#0c1511; --panel:#131f19; --ink:#e6f2ea; --mut:#93a89b; --bd:#23362c; --g:#2fd17f; --g-d:#1fae66; --g-l:#12301f; --head:#0d4a31; --warn:#3a2f0c; --warn-i:#f3cf72; --bad:#ff7b72; --chat:#0f1a14; --in:#1c2b23; --out:#145c38; }
   * { box-sizing:border-box; }
-  html,body { height:100%; }
-  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
-  button { font:inherit; color:inherit; cursor:pointer; border:1px solid var(--bd); background:var(--panel); border-radius:10px; padding:10px 14px; min-height:44px; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  button { font:inherit; color:inherit; cursor:pointer; border:1px solid var(--bd); background:var(--panel); border-radius:12px; padding:10px 18px; min-height:44px; }
   button:hover { border-color:var(--g); }
   button.primary { background:var(--g); border-color:var(--g); color:#fff; font-weight:600; }
-  button.primary:hover { background:var(--g-d); }
-  button.danger { color:var(--bad-i); border-color:var(--bad-i); background:transparent; }
-  input[type=text], input[inputmode] { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--bd); border-radius:10px; font-size:16px; background:var(--panel); color:var(--ink); }
+  button.danger { color:var(--bad); border-color:var(--bad); background:transparent; }
+  input[type=text], input[inputmode] { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--bd); border-radius:12px; font-size:16px; background:var(--panel); color:var(--ink); }
+  select { min-height:40px; border:1px solid var(--bd); border-radius:10px; background:var(--panel); color:var(--ink); font-size:14px; padding:0 8px; max-width:100%; }
   :focus-visible { outline:3px solid #3b82f6; outline-offset:2px; }
 
-  .app { display:flex; min-height:100%; }
-  .side { width:250px; flex:0 0 250px; background:var(--panel); border-right:1px solid var(--bd); display:flex; flex-direction:column; padding:18px 14px; position:sticky; top:0; height:100vh; z-index:30; }
-  .brand { font-weight:700; font-size:18px; display:flex; flex-direction:column; padding:4px 8px 16px; }
-  .brand small { font-weight:500; color:var(--mut); font-size:12px; }
-  .brand b { color:var(--g); }
-  nav { display:flex; flex-direction:column; gap:4px; }
-  .nav { text-align:left; border:0; background:transparent; display:flex; align-items:center; gap:10px; padding:11px 12px; border-radius:10px; }
-  .nav:hover { background:var(--g-l); }
-  .nav.on { background:var(--g-l); color:var(--g-d); font-weight:600; }
-  [data-theme="dark"] .nav.on { color:var(--g); }
-  .badge { margin-left:auto; background:var(--g); color:#fff; border-radius:999px; font-size:12px; padding:0 8px; min-width:22px; text-align:center; }
-  .side-foot { margin-top:auto; display:flex; flex-direction:column; gap:10px; padding:8px; }
+  .app { display:flex; min-height:100vh; }
+  .side { width:220px; flex:0 0 220px; background:var(--panel); border-right:1px solid var(--bd); padding:18px 14px; position:sticky; top:0; height:100vh; display:flex; flex-direction:column; gap:6px; z-index:30; }
+  .brand { font-weight:700; font-size:19px; padding:4px 8px 14px; } .brand b { color:var(--g); }
+  .side a { color:inherit; text-decoration:none; padding:11px 12px; border-radius:10px; display:block; }
+  .side a:hover { background:var(--g-l); }
+  .side .sp { flex:1; }
   .scrim { display:none; }
+  .main { flex:1; min-width:0; }
+  .top { display:flex; align-items:center; justify-content:flex-end; gap:10px; padding:12px 24px; background:var(--panel); border-bottom:1px solid var(--bd); }
+  #menu { display:none; margin-right:auto; padding:8px 12px; }
+  .wrap { padding:26px 24px 40px; max-width:1240px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:28px; align-items:start; }
+  h1 { margin:0; font-size:34px; line-height:1.15; }
+  .sub { color:var(--mut); margin:4px 0 20px; font-size:18px; }
+  .card { background:var(--panel); border:1px solid var(--bd); border-radius:18px; margin-bottom:20px; overflow:hidden; }
+  .card > h2 { margin:0; padding:16px 22px; font-size:19px; border-bottom:1px solid var(--bd); }
+  .card .body { padding:18px 22px; }
+  .status { display:flex; align-items:center; gap:10px; font-weight:600; font-size:19px; }
+  .dot { width:14px; height:14px; border-radius:50%; background:var(--bad); flex:none; }
+  .dot.ready { background:var(--g); } .dot.qr, .dot.authenticated, .dot.starting { background:#f0a400; }
+  .note { color:var(--mut); font-size:14px; }
+  .qrrow { display:flex; gap:26px; align-items:center; flex-wrap:wrap; margin:16px 0; }
+  .qrbox { width:230px; height:230px; border:1px solid var(--bd); border-radius:16px; display:flex; align-items:center; justify-content:center; text-align:center; padding:10px; background:#fff; color:#4b5b52; flex:none; }
+  .qrbox img { width:100%; height:100%; display:block; }
+  .steps { margin:0; padding-left:22px; line-height:2; } .steps li { padding-left:2px; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; }
+  .kv { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px dashed var(--bd); font-size:15px; } .kv:last-child { border:0; }
+  .row { display:flex; gap:8px; }
+  h3 { margin:18px 0 6px; font-size:13px; letter-spacing:.04em; text-transform:uppercase; color:var(--mut); }
+  .modes { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+  .mode { display:block; border:2px solid var(--bd); border-radius:14px; padding:12px 14px; cursor:pointer; }
+  .mode input { width:18px; height:18px; vertical-align:middle; margin-right:8px; accent-color:var(--g); }
+  .mode.sel { border-color:var(--g); background:var(--g-l); } .mode p { margin:4px 0 0; color:var(--mut); font-size:13px; }
+  .alert { background:var(--warn); color:var(--warn-i); border-radius:10px; padding:10px 12px; font-size:13px; margin-top:10px; }
+  .saved { color:var(--g-d); font-weight:600; margin-left:10px; }
+  .badge { background:var(--g); color:#fff; border-radius:999px; font-size:12px; padding:1px 8px; margin-left:6px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:14px 0 4px; }
+  .stat { background:var(--g-l); border-radius:12px; padding:10px 12px; } .stat b { display:block; font-size:22px; color:var(--g-d); } .stat span { font-size:12px; color:var(--mut); }
 
-  .main { flex:1; min-width:0; display:flex; flex-direction:column; }
-  .top { display:flex; align-items:center; gap:12px; padding:14px 22px; background:var(--panel); border-bottom:1px solid var(--bd); position:sticky; top:0; z-index:10; }
-  .top h1 { margin:0; font-size:18px; flex:1; }
-  #menu { display:none; padding:8px 12px; }
-  .pill { display:inline-block; padding:3px 12px; border-radius:999px; font-size:12px; font-weight:600; background:#e8eefc; color:#2a4aa0; white-space:nowrap; }
-  [data-theme="dark"] .pill { background:#1c2a4a; color:#9db8ff; }
-  .pill.ready { background:var(--g-l); color:var(--g-d); } [data-theme="dark"] .pill.ready { color:var(--g); }
-  .pill.qr { background:var(--warn); color:var(--warn-i); }
-  .pill.disconnected { background:var(--bad); color:var(--bad-i); }
-  .content { padding:22px; width:100%; max-width:980px; margin:0 auto; }
-  .view { display:none; } .view.on { display:block; }
-  .card { background:var(--panel); border:1px solid var(--bd); border-radius:14px; padding:18px; box-shadow:var(--shadow); margin-bottom:16px; }
-  h2 { margin:0 0 10px; font-size:16px; }
-  h3 { margin:16px 0 6px; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--mut); }
-  .note { color:var(--mut); font-size:13px; }
-  .kv { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px dashed var(--bd); font-size:14px; } .kv:last-child { border:0; }
-  .row { display:flex; gap:8px; align-items:center; }
-  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
-  .stat { background:var(--g-l); border-radius:12px; padding:14px; } .stat b { display:block; font-size:24px; color:var(--g-d); } [data-theme="dark"] .stat b { color:var(--g); } .stat span { font-size:12px; color:var(--mut); }
-  #qr { width:100%; max-width:300px; display:block; margin:10px auto; border:1px solid var(--bd); border-radius:12px; background:#fff; padding:8px; }
-  .steps { color:var(--mut); font-size:14px; padding-left:20px; }
-
-  .chat { display:grid; grid-template-columns:200px 1fr; border:1px solid var(--bd); border-radius:12px; overflow:hidden; min-height:420px; }
-  .people { border-right:1px solid var(--bd); overflow:auto; max-height:560px; background:var(--panel); }
-  .person { padding:12px; border-bottom:1px solid var(--bd); cursor:pointer; font-size:14px; } .person small { color:var(--mut); }
-  .person.on { background:var(--g-l); font-weight:600; }
-  .msgs { padding:14px; overflow:auto; max-height:560px; display:flex; flex-direction:column; gap:8px; background:var(--chat); }
-  .b { max-width:82%; padding:8px 11px; border-radius:12px; white-space:pre-wrap; word-break:break-word; box-shadow:0 1px 1px rgba(0,0,0,.1); }
+  /* phone */
+  .phone { position:sticky; top:20px; width:100%; max-width:400px; margin:0 auto; background:#111; border-radius:46px; padding:14px; box-shadow:0 18px 40px rgba(0,0,0,.25); }
+  .screen { background:var(--chat); border-radius:34px; overflow:hidden; display:flex; flex-direction:column; height:640px; }
+  .pbar { background:var(--head); color:#fff; padding:12px 16px 14px; }
+  .pclock { display:flex; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:10px; }
+  .pwho { display:flex; align-items:center; gap:12px; }
+  .av { width:46px; height:46px; border-radius:50%; background:linear-gradient(135deg,#34d399,#0f9d58); display:flex; align-items:center; justify-content:center; font-size:24px; flex:none; }
+  .pwho b { display:block; font-size:18px; line-height:1.2; } .pwho small { opacity:.85; }
+  .msgs { flex:1; overflow:auto; padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .b { max-width:84%; padding:8px 11px; border-radius:12px; white-space:pre-wrap; word-break:break-word; box-shadow:0 1px 1px rgba(0,0,0,.12); color:#10261a; }
   .in { background:var(--in); align-self:flex-start; } .out { background:var(--out); align-self:flex-end; }
+  [data-theme="dark"] .b { color:#e6f2ea; }
   .t { display:block; font-size:11px; color:var(--mut); margin-top:3px; text-align:right; }
-  .empty { color:var(--mut); padding:24px; text-align:center; }
+  .file { display:flex; gap:8px; align-items:center; font-weight:600; }
+  .empty { color:var(--mut); text-align:center; margin:auto; padding:20px; font-size:14px; }
+  .pfoot { background:var(--panel); text-align:center; padding:12px 10px; font-size:14px; color:var(--mut); }
+  .pick { padding:8px 12px; background:var(--panel); border-bottom:1px solid var(--bd); display:none; } .pick.show { display:block; }
 
-  .modes { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; }
-  .mode { display:block; border:2px solid var(--bd); border-radius:14px; padding:14px; cursor:pointer; background:var(--panel); }
-  .mode input { margin-right:8px; width:18px; height:18px; vertical-align:middle; accent-color:var(--g); }
-  .mode.sel { border-color:var(--g); background:var(--g-l); }
-  .mode b { font-size:16px; } .mode p { margin:6px 0 0; color:var(--mut); font-size:13px; }
-  .alert { background:var(--warn); color:var(--warn-i); border-radius:10px; padding:10px 12px; font-size:13px; margin-top:12px; }
-  .saved { color:var(--g-d); font-weight:600; margin-left:10px; } [data-theme="dark"] .saved { color:var(--g); }
-
+  @media (max-width:980px) { .wrap { grid-template-columns:1fr; padding:18px 14px 40px; } .phone { position:static; } h1 { font-size:28px; } }
   @media (max-width:820px) {
-    .side { position:fixed; left:0; top:0; bottom:0; transform:translateX(-105%); transition:transform .22s ease; box-shadow:0 0 30px rgba(0,0,0,.3); height:100%; }
-    body.open .side { transform:none; }
-    body.open .scrim { display:block; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:20; }
-    #menu { display:inline-flex; }
-    .top { padding:10px 14px; }
-    .content { padding:14px; }
-    .chat { grid-template-columns:1fr; }
-    .people { display:flex; overflow-x:auto; border-right:0; border-bottom:1px solid var(--bd); max-height:none; }
-    .person { flex:0 0 auto; border-bottom:0; border-right:1px solid var(--bd); }
-    .b { max-width:90%; }
-    .kv { font-size:13px; }
+    .side { position:fixed; left:0; top:0; bottom:0; transform:translateX(-105%); transition:transform .22s; box-shadow:0 0 30px rgba(0,0,0,.3); }
+    body.open .side { transform:none; } body.open .scrim { display:block; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:20; }
+    #menu { display:inline-flex; } .top { padding:10px 14px; }
+    .qrbox { width:100%; max-width:260px; height:auto; aspect-ratio:1; margin:0 auto; }
+    .screen { height:540px; } .stats { grid-template-columns:1fr 1fr 1fr; }
   }
   @media (prefers-reduced-motion:reduce) { .side { transition:none; } }
 </style>
 </head>
 <body>
 <div class="app">
-  <aside class="side" id="side" aria-label="Sections">
-    <div class="brand"><span>🌾 Krishi<b>Pulse</b></span><small>WhatsApp link</small></div>
-    <nav>
-      <button class="nav on" data-view="connection">🔗 <span>Connection</span></button>
-      <button class="nav" data-view="chat">💬 <span>Live chat</span></button>
-      <button class="nav" data-view="people">👥 <span>People</span> <span id="badge" class="badge" hidden>0</span></button>
-      <button class="nav" data-view="prefs">⚙️ <span>Preferences</span></button>
-    </nav>
-    <div class="side-foot">
-      <span id="pill" class="pill">starting</span>
-      <button id="theme" aria-label="Switch light or dark theme">🌓 Theme</button>
-    </div>
+  <aside class="side" id="side">
+    <div class="brand">🌾 Krishi<b>Pulse</b></div>
+    <a href="#connect">🔗 Connection</a>
+    <a href="#people">👥 Who can talk to it <span id="badge" class="badge" hidden>0</span></a>
+    <a href="#chat">💬 Live chat</a>
+    <div class="sp"></div>
+    <button id="theme" aria-label="Switch light or dark theme">🌓 Theme</button>
   </aside>
   <div class="scrim" id="scrim"></div>
-
   <div class="main">
-    <header class="top">
-      <button id="menu" aria-label="Open menu">☰</button>
-      <h1 id="title">Connection</h1>
-      <span id="pill2" class="pill">starting</span>
-    </header>
-    <div class="content">
+    <div class="top"><button id="menu" aria-label="Open menu">☰</button><button id="theme2" aria-label="Switch light or dark theme">🌓</button></div>
+    <div class="wrap">
+      <div>
+        <h1>WhatsApp</h1>
+        <p class="sub">Ask about crop prices from your own phone</p>
 
-      <section class="view on" id="v-connection">
-        <div class="card">
-          <h2>WhatsApp connection</h2>
-          <div id="qrBox" hidden>
-            <img id="qr" alt="WhatsApp link QR code" hidden>
-            <ol class="steps">
-              <li>On the <b>spare</b> phone open WhatsApp</li>
-              <li>Tap <b>Linked devices</b> then <b>Link a device</b></li>
-              <li>Scan this QR. It refreshes by itself.</li>
-            </ol>
-          </div>
-          <div id="waitBox" hidden>
-            <p id="waitText" class="note"></p>
-            <button id="reset">Start over (new QR)</button>
-          </div>
-          <div id="info" hidden>
-            <div class="grid2">
-              <div class="stat"><b id="recv">0</b><span>Questions received</span></div>
-              <div class="stat"><b id="sent">0</b><span>Replies sent (24 h)</span></div>
+        <section class="card" id="connect">
+          <h2>Shop phone</h2>
+          <div class="body">
+            <div class="status"><span class="dot" id="dot"></span><span id="stText">Starting</span></div>
+            <p class="note" id="stHelp"></p>
+            <div class="qrrow" id="qrRow">
+              <div class="qrbox" id="qrBox"><span id="qrMsg">Getting the QR...</span><img id="qr" alt="WhatsApp link QR code" hidden></div>
+              <ol class="steps">
+                <li>Open WhatsApp on the <b>spare phone</b>.</li>
+                <li>Tap the menu, then <b>Linked devices</b>.</li>
+                <li>Tap <b>Link a device</b> and scan this code.</li>
+              </ol>
+            </div>
+            <div class="stats" id="stats" hidden>
+              <div class="stat"><b id="recv">0</b><span>Questions</span></div>
+              <div class="stat"><b id="sent">0</b><span>Replies (24 h)</span></div>
               <div class="stat"><b id="ign">0</b><span>Ignored</span></div>
             </div>
-            <div class="kv" style="margin-top:12px"><span>Linked number</span><b id="linked">-</b></div>
-            <div class="kv"><span>Mode</span><b id="modeNow">-</b></div>
-            <div class="kv"><span>Approved people</span><b id="allow">-</b></div>
-            <p id="ignWhy" class="note"></p>
-            <button class="danger" id="logout">Disconnect this phone</button>
+            <div class="btns" style="margin-top:14px">
+              <button class="primary" id="reset" hidden>Start over (new QR)</button>
+              <button class="danger" id="logout" hidden>Disconnect</button>
+            </div>
+            <p class="note" style="margin-top:14px">Unofficial WhatsApp Web link. The number can be banned by WhatsApp, so use a spare number. Numbers are masked and messages stay in memory only.</p>
           </div>
-        </div>
-        <p class="note">Unofficial WhatsApp Web link. The number can be banned by WhatsApp, so use a spare number. Numbers are masked here and messages are kept in memory only.</p>
-      </section>
+        </section>
 
-      <section class="view" id="v-chat">
-        <div class="card">
-          <h2>Live chat</h2>
-          <div class="chat">
-            <div class="people" id="peopleList" role="list"></div>
+        <section class="card" id="people">
+          <h2>Who can talk to it</h2>
+          <div class="body">
+            <div class="modes" role="radiogroup" aria-label="Answer mode">
+              <label class="mode" id="m-strict"><input type="radio" name="mode" value="strict"><b>Strict mode</b><p>Only approved numbers get answers. New senders wait for you. Safest.</p></label>
+              <label class="mode" id="m-friend"><input type="radio" name="mode" value="friend"><b>Friend mode</b><p>Anyone who writes first gets an answer. Good for an open demo.</p></label>
+            </div>
+            <div class="alert" id="friendWarn" hidden>Friend mode also answers strangers, which raises the chance WhatsApp bans this number. Switch back to Strict after the demo.</div>
+            <p><button class="primary" id="savePref">Save preference</button><span id="savedMsg" class="saved" role="status"></span></p>
+
+            <h3>Add a number</h3>
+            <div class="row"><input id="newnum" inputmode="numeric" placeholder="91XXXXXXXXXX" aria-label="Phone number with country code, digits only"><button class="primary" id="addnum">Add</button></div>
+            <p id="numerr" class="note" role="alert"></p>
+            <h3>Waiting for approval</h3><div id="pending"></div>
+            <h3>Approved</h3><div id="allowed"></div>
+          </div>
+        </section>
+      </div>
+
+      <aside id="chat" aria-label="Live chat">
+        <div class="phone">
+          <div class="screen">
+            <div class="pbar">
+              <div class="pclock"><span id="clock"></span><span>📶 🔋</span></div>
+              <div class="pwho"><div class="av">🌾</div><div><b>KrishiPulse</b><small id="pstat">not connected</small></div></div>
+            </div>
+            <div class="pick" id="pick"><select id="who" aria-label="Choose a conversation"></select></div>
             <div class="msgs" id="msgs"><div class="empty">No messages yet. Send <b>hi</b> to the linked number from an approved phone.</div></div>
+            <div class="pfoot" id="pfoot">Live chat</div>
           </div>
         </div>
-      </section>
-
-      <section class="view" id="v-people">
-        <div class="card">
-          <h2>Add a number</h2>
-          <div class="row">
-            <input id="newnum" inputmode="numeric" placeholder="91XXXXXXXXXX" aria-label="Phone number with country code, digits only">
-            <button class="primary" id="addnum">Add</button>
-          </div>
-          <p id="numerr" class="note" role="alert"></p>
-        </div>
-        <div class="card">
-          <h2>Waiting for approval</h2>
-          <div id="pending"></div>
-        </div>
-        <div class="card">
-          <h2>Approved</h2>
-          <div id="allowed"></div>
-        </div>
-      </section>
-
-      <section class="view" id="v-prefs">
-        <div class="card">
-          <h2>Who gets answers</h2>
-          <div class="modes" role="radiogroup" aria-label="Answer mode">
-            <label class="mode" id="m-strict"><input type="radio" name="mode" value="strict"><b>Strict mode</b>
-              <p>Only approved numbers get answers. New senders wait for you to approve them. Safest.</p></label>
-            <label class="mode" id="m-friend"><input type="radio" name="mode" value="friend"><b>Friend mode</b>
-              <p>Anyone who writes first gets an answer, no approval needed. Good for an open demo.</p></label>
-          </div>
-          <div class="alert" id="friendWarn" hidden>Friend mode answers strangers too. That raises the chance WhatsApp bans this number. Use it only on a spare number, and switch back to Strict after the demo.</div>
-          <p><button class="primary" id="savePref">Save preference</button><span id="savedMsg" class="saved" role="status"></span></p>
-        </div>
-        <div class="card">
-          <h2>Appearance</h2>
-          <p class="note">The theme is remembered on this browser.</p>
-          <button id="theme2">🌓 Switch light / dark</button>
-        </div>
-      </section>
-
+      </aside>
     </div>
   </div>
 </div>
@@ -203,75 +171,64 @@
   const H = () => ({ 'X-Bridge-Token': token });
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
   const hhmm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const TITLES = { connection:'Connection', chat:'Live chat', people:'People', prefs:'Preferences' };
-  let current = null, prefsTouched = false, lastSenders = { open:false };
+  let current = null, prefsTouched = false;
 
-  // ---- theme (remembered; follows the system until the user picks one)
   function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); }
   let saved = null; try { saved = localStorage.getItem('kp-theme'); } catch (e) {}
   applyTheme(saved || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   function flip() { const n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; applyTheme(n); try { localStorage.setItem('kp-theme', n); } catch (e) {} }
   $('theme').onclick = flip; $('theme2').onclick = flip;
-
-  // ---- navigation (left sidebar; a drawer on phones, never a bottom bar)
-  function show(v) {
-    document.querySelectorAll('.view').forEach((x) => x.classList.toggle('on', x.id === 'v-' + v));
-    document.querySelectorAll('.nav').forEach((x) => x.classList.toggle('on', x.dataset.view === v));
-    $('title').textContent = TITLES[v]; document.body.classList.remove('open');
-    try { history.replaceState(null, '', '#' + v); } catch (e) {}
-  }
-  document.querySelectorAll('.nav').forEach((b) => { b.onclick = () => show(b.dataset.view); });
   $('menu').onclick = () => document.body.classList.toggle('open');
   $('scrim').onclick = () => document.body.classList.remove('open');
-  show(TITLES[location.hash.slice(1)] ? location.hash.slice(1) : 'connection');
+  document.querySelectorAll('.side a').forEach((a) => a.addEventListener('click', () => document.body.classList.remove('open')));
+  const tickClock = () => { $('clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
+  tickClock(); setInterval(tickClock, 20000);
 
-  async function get(path) {
-    const r = await fetch(path, { headers: H() });
-    if (r.status === 401) throw new Error('token');
-    return r.json();
-  }
-  async function post(path, body) {
-    return fetch(path, { method: 'POST', headers: { ...H(), 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
-  }
-  function setPill(cls, text) { ['pill','pill2'].forEach((id) => { $(id).className = 'pill ' + cls; $(id).textContent = text; }); }
+  async function get(path) { const r = await fetch(path, { headers: H() }); if (r.status === 401) throw new Error('token'); return r.json(); }
+  async function post(path, body) { return fetch(path, { method: 'POST', headers: { ...H(), 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); }
 
+  const LABEL = { ready:'Connected', qr:'Scan the QR to connect', starting:'Starting...', authenticated:'Linking...', disconnected:'Not connected' };
   async function tick() {
     try {
       const st = await get('/api/status');
-      setPill(st.state, ({ ready:'linked', qr:'scan the QR', starting:'starting', authenticated:'linking...', disconnected:'disconnected' })[st.state] || st.state);
-      $('qrBox').hidden = st.state !== 'qr';
-      $('info').hidden = st.state !== 'ready';
-      $('waitBox').hidden = st.state === 'ready' || st.state === 'qr';
-      $('waitText').textContent = st.state === 'disconnected' ? 'WhatsApp disconnected. It will try again by itself, or start over to get a new QR.'
-        : 'Opening WhatsApp Web' + (st.loading ? ' (' + st.loading + ')' : '') + ', waiting ' + st.waitedSec + 's. This can take a minute or two. If it stays here, click Start over.';
-      if (st.state === 'qr') { const q = await get('/api/qr'); if (q.qr) { $('qr').src = q.qr; $('qr').hidden = false; } } else { $('qr').hidden = true; }
-      $('linked').textContent = st.linked || '-';
+      $('dot').className = 'dot ' + st.state; $('stText').textContent = LABEL[st.state] || st.state;
+      $('pstat').textContent = st.state === 'ready' ? 'connected' : 'not connected';
+      $('qrRow').hidden = st.state === 'ready';
+      $('stats').hidden = st.state !== 'ready';
+      $('logout').hidden = st.state !== 'ready';
+      $('reset').hidden = st.state === 'ready' || st.state === 'qr';
+      $('stHelp').textContent = st.state === 'ready' ? `Linked number ${st.linked || ''}. Mode: ${st.open ? 'Friend' : 'Strict'}. Approved people: ${st.allowlist}.`
+        : st.state === 'disconnected' ? 'WhatsApp disconnected. It tries again by itself, or start over to get a new QR.'
+        : st.state === 'qr' ? '' : 'Opening WhatsApp Web' + (st.loading ? ' (' + st.loading + ')' : '') + ', waiting ' + st.waitedSec + 's. If it stays here, click Start over.';
+      if (st.state === 'qr') { const q = await get('/api/qr'); if (q.qr) { $('qr').src = q.qr; $('qr').hidden = false; $('qrMsg').hidden = true; } }
+      else { $('qr').hidden = true; $('qrMsg').hidden = false; $('qrMsg').textContent = st.state === 'disconnected' ? 'Click Start over to get a QR' : 'Getting the QR...'; }
       $('recv').textContent = st.received; $('sent').textContent = st.sent24h; $('ign').textContent = st.ignored;
-      $('ignWhy').textContent = st.ignored ? 'Last ignored: ' + st.lastIgnored : '';
-      $('modeNow').textContent = st.open ? 'Friend mode' : 'Strict mode';
-      $('allow').textContent = String(st.allowlist);
+      $('pfoot').textContent = st.linked ? 'Live chat with ' + st.linked : 'Live chat';
       draw((await get('/api/messages')).messages);
       drawSenders(await get('/api/senders'));
-    } catch (e) { setPill('disconnected', e.message === 'token' ? 'restart the bridge' : 'bridge not reachable'); }
+    } catch (e) { $('dot').className = 'dot'; $('stText').textContent = e.message === 'token' ? 'Restart the bridge' : 'Bridge not reachable'; }
   }
 
+  function bubble(m) {
+    const f = /^\[(photo|file)\]\s?/.exec(m.text);
+    const body = f ? `<span class="file">${f[1] === 'photo' ? '🖼️ Photo' : '📄 File'}</span>${esc(m.text.slice(f[0].length))}` : esc(m.text);
+    return `<div class="b ${m.dir}">${body}<span class="t">${hhmm(m.t)}</span></div>`;
+  }
   function draw(all) {
     const by = {};
     all.forEach((m) => { (by[m.key] = by[m.key] || { who: m.who, items: [] }).items.push(m); });
     const keys = Object.keys(by).sort((a, b) => by[b].items.at(-1).t - by[a].items.at(-1).t);
     if (!keys.length) return;
     if (!current || !by[current]) current = keys[0];
-    $('peopleList').innerHTML = keys.map((k) => `<div class="person ${k === current ? 'on' : ''}" role="listitem" tabindex="0" data-k="${esc(k)}">${esc(by[k].who)}<br><small>${by[k].items.length} message(s)</small></div>`).join('');
+    $('pick').classList.toggle('show', keys.length > 1);
+    $('who').innerHTML = keys.map((k) => `<option value="${esc(k)}" ${k === current ? 'selected' : ''}>${esc(by[k].who)} (${by[k].items.length})</option>`).join('');
     const box = $('msgs'); const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
-    box.innerHTML = by[current].items.map((m) => `<div class="b ${m.dir}">${esc(m.text)}<span class="t">${hhmm(m.t)}</span></div>`).join('');
+    box.innerHTML = by[current].items.map(bubble).join('');
     if (atEnd) box.scrollTop = box.scrollHeight;
   }
-  const pick = (e) => { const p = e.target.closest('.person'); if (p) { current = p.dataset.k; tick(); } };
-  $('peopleList').addEventListener('click', pick);
-  $('peopleList').addEventListener('keydown', (e) => { if (e.key === 'Enter') pick(e); });
+  $('who').onchange = () => { current = $('who').value; tick(); };
 
   function drawSenders(s) {
-    lastSenders = s;
     $('allowed').innerHTML = s.allowed.length
       ? s.allowed.map((a) => `<div class="kv"><span>${esc(a.who)}</span><button data-act="remove" data-k="${esc(a.key)}">Remove</button></div>`).join('')
       : '<p class="note">Nobody approved yet.</p>';
@@ -291,7 +248,6 @@
     if (r.ok) $('newnum').value = ''; tick();
   };
 
-  // ---- preferences: Strict / Friend mode, saved on this laptop
   function setMode(m) {
     document.querySelectorAll('input[name=mode]').forEach((r) => { r.checked = r.value === m; });
     $('m-strict').classList.toggle('sel', m === 'strict'); $('m-friend').classList.toggle('sel', m === 'friend');
@@ -304,15 +260,8 @@
     prefsTouched = false; $('savedMsg').textContent = r.ok ? 'Saved' : 'Could not save'; tick();
     setTimeout(() => { $('savedMsg').textContent = ''; }, 3000);
   };
-
-  $('reset').onclick = async () => {
-    if (!confirm('Start over? You will need to scan a new QR with the spare phone.')) return;
-    await post('/api/logout'); tick();
-  };
-  $('logout').onclick = async () => {
-    if (!confirm('Disconnect this phone? You will need to scan a new QR.')) return;
-    await post('/api/logout'); tick();
-  };
+  $('reset').onclick = async () => { if (confirm('Start over? You will need to scan a new QR with the spare phone.')) { await post('/api/logout'); tick(); } };
+  $('logout').onclick = async () => { if (confirm('Disconnect this phone? You will need to scan a new QR.')) { await post('/api/logout'); tick(); } };
   tick(); setInterval(tick, 2500);
 })();
 </script>
