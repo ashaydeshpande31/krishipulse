@@ -51,7 +51,8 @@ def test_marathi_question_from_the_brief_gets_marathi_answer(svc, farmer):
 def test_asks_for_missing_crop_or_mandi_instead_of_guessing(svc, farmer):
     assert "Which crop" in ask(svc, farmer, "price today")
     assert "Which mandi" in ask(svc, farmer, "cotton price")
-    assert "कोणते पीक" in ask(svc, farmer, "भाव किती", "mr")
+    # the crop named one message ago is remembered for a while, so only the mandi is missing now
+    assert "कोणता बाजार" in ask(svc, farmer, "भाव किती", "mr")
 
 
 def test_profile_defaults_fill_the_gaps(svc, env, farmer):

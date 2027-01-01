@@ -13,6 +13,7 @@ assistant, alerts) and kp_core, the same code the Streamlit pages use.
 """
 from __future__ import annotations
 
+import difflib
 import re
 import time
 from datetime import datetime
@@ -69,6 +70,31 @@ def _mandi(q):
     return _find(q, MANDI_WORDS)
 
 
+def _fuzzy(q, table):
+    """Spelling slips: "cotten" finds cotton, "akolla" finds Akola. Only English words of 4+ letters, close matches only."""
+    keys = [k for k in table if k.isascii() and len(k) >= 4]
+    for w in re.findall(r"[a-z]{4,}", q):
+        m = difflib.get_close_matches(w, keys, n=1, cutoff=0.8)
+        if m:
+            return table[m[0]]
+    return None
+
+
+NOT_PLACES = {"my", "the", "this", "that", "last", "next", "india", "maharashtra", "today", "week", "market", "mandi",
+              "kharif", "rabi", "year", "month", "general", "total", "all", "each", "price", "rate"}
+
+
+def _unknown_place(q, crop_words, mandi_words):
+    """A place the farmer named ("in nagpur") that is not one of our mandis, or None."""
+    m = re.search(r"\b(?:in|at|near)\s+([a-z]{3,})\b", q)
+    if not m or m.group(1) in NOT_PLACES:
+        return None
+    w = m.group(1)
+    if _find(w, mandi_words) or _fuzzy(w, mandi_words) or _find(w, crop_words) or _fuzzy(w, crop_words):
+        return None
+    return w.title()
+
+
 def _name_crop(c, lang):
     return CROP_MR.get(c, c) if lang == MR else c
 
@@ -82,6 +108,7 @@ class IntelligenceService:
 
     def __init__(self, store, bundle_loader=None, ttl_s=600, clock=time.monotonic, llm=None):
         self.llm = llm   # optional: answers general farming questions the rules below do not cover
+        self._ctx = {}   # farmer id -> last crop / mandi they named, so "Cotton" after "Which crop?" finishes the question
         if bundle_loader is None:
             from kplib.data import load_bundle as bundle_loader
         self.store, self._load, self._ttl, self._clock = store, bundle_loader, ttl_s, clock
@@ -264,8 +291,20 @@ class IntelligenceService:
     # ---- questions ----------------------------------------------------
     def _question(self, farmer, q, lang):
         b = self.bundle()
-        crop = _crop(q) or (farmer["crops"][0] if farmer["crops"] else None)
-        mandi = _mandi(q) or (farmer["mandis"][0] if farmer["mandis"] else None)
+        crop_words = {**CROP_WORDS, **CROPS_MR_EXTRA}
+        crop_q = _crop(q) or _fuzzy(q, crop_words)
+        mandi_q = _mandi(q) or _fuzzy(q, MANDI_WORDS)
+        ctx = self._recall(farmer)
+        self._remember(farmer, crop_q, mandi_q)
+        crop = crop_q or ctx.get("crop") or (farmer["crops"][0] if farmer["crops"] else None)
+        mandi = mandi_q or ctx.get("mandi") or (farmer["mandis"][0] if farmer["mandis"] else None)
+        place = None if mandi_q else _unknown_place(q, crop_words, MANDI_WORDS)
+        if place:
+            names = ", ".join(_name_mandi(m, lang) for m in sorted(set(MANDI_WORDS.values())))
+            return _t(lang, f"I do not have price data for {place}. Mandis I have: {names}. "
+                            f"Try: {_name_crop(crop, lang) if crop else 'cotton'} price akola",
+                      f"{place} साठी भावाची माहिती माझ्याकडे नाही. उपलब्ध बाजार: {names}. "
+                      f"असे विचारा: अकोला कापूस भाव")
         if any(w in f" {q} " for w in SELL_WORDS):
             return self._sell(b, farmer, q, crop, mandi, lang)
         if any(w in q for w in COMPARE_WORDS):
@@ -286,11 +325,28 @@ class IntelligenceService:
             return self._price(b, crop, mandi, lang)  # asks for the crop or mandi if either is missing
         if crop and mandi:
             return self._price(b, crop, mandi, lang)
+        if crop_q:                   # just a crop name and no mandi known: show that crop across the mandis
+            return self._compare(b, crop_q, lang)
+        if mandi_q:
+            return self._need(None, mandi_q, lang)
         general = self.llm.answer_text(q, lang) if (self.llm is not None and q) else None
         if general:
             return general
-        return _t(lang, "I did not understand that. Send MENU to see what I can answer.",
-                  "मला हे समजले नाही. मी काय सांगू शकतो ते पाहण्यासाठी MENU पाठवा.")
+        return _t(lang, "I could not match that to a crop or a mandi. I can help with prices, forecasts and sell-or-wait advice. "
+                        "Try:\n• cotton price akola\n• best mandi for soybean\n• cotton forecast akola\nSend MENU for everything.",
+                  "हे मला पीक किंवा बाजाराशी जोडता आले नाही. मी भाव, अंदाज आणि विकायचे की थांबायचे यात मदत करू शकतो. "
+                  "असे विचारा:\n• अकोला कापूस भाव\n• सोयाबीनसाठी सर्वोत्तम बाजार\n• अकोला कापूस अंदाज\nसर्व पर्यायांसाठी MENU पाठवा.")
+
+    def _recall(self, farmer, ttl_s=1800):
+        c = self._ctx.get(farmer["id"])
+        return c if c and time.monotonic() - c["t"] < ttl_s else {}
+
+    def _remember(self, farmer, crop, mandi):
+        if crop or mandi:
+            old = self._recall(farmer)
+            self._ctx[farmer["id"]] = {"crop": crop or old.get("crop"), "mandi": mandi or old.get("mandi"), "t": time.monotonic()}
+            if len(self._ctx) > 500:   # bounded memory
+                self._ctx.pop(next(iter(self._ctx)))
 
     @staticmethod
     def _prof(farmer):

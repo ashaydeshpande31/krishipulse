@@ -141,7 +141,7 @@ class MediaReader:
         return (_clip(out) + _t("file_footer", lang)) if out else _t("failed", lang)
 
     def answer_text(self, question: str, lang: str) -> str | None:
-        """A general farming answer, or None (the caller then shows its normal "did not understand" text)."""
+        """A general farming answer, or None (the caller then shows its normal "could not match" text)."""
         if not self.available or not question.strip():
             return None
         out = self._generate(TEXT_PROMPT.format(language="Marathi (Devanagari script)" if lang == MR else "English"),

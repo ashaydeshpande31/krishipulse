@@ -182,7 +182,7 @@ def test_unknown_questions_go_to_the_llm_but_prices_never_do(tmp_path):
 def test_llm_off_or_silent_keeps_the_old_message(tmp_path):
     for llm in (None, FakeLLM(out=None)):
         out = _ask(_svc(tmp_path, llm), "when should i sow groundnut in kharif")
-        assert "did not understand" in out
+        assert "could not match that" in out
         tmp_path = tmp_path / "x"; tmp_path.mkdir()
 
 
