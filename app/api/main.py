@@ -25,6 +25,7 @@ from .whatsapp.client import make_client, opaque_id
 from .whatsapp.config import Settings
 from .whatsapp.guardian import Guardian
 from .whatsapp.intelligence import IntelligenceService
+from .whatsapp.media import MediaReader
 from .whatsapp.processor import Processor
 from .whatsapp.proactive import send_alerts, send_summaries
 from .whatsapp.recovery import recover_queue
@@ -32,17 +33,21 @@ from .whatsapp.store import Store
 from .whatsapp.webhook import parse_payload, verify_challenge, verify_signature
 
 MAX_BODY = 1_000_000
+MAX_BRIDGE_BODY = 12_000_000   # a photo or PDF arrives as base64 inside the bridge message
 
 
 def _now():
     return datetime.now(timezone.utc)
 
 
-def create_app(settings: Settings | None = None, client=None, bundle_loader=None) -> FastAPI:
+def create_app(settings: Settings | None = None, client=None, bundle_loader=None, media_reader=None) -> FastAPI:
     settings = settings or Settings.from_env()
     store = Store(settings.db_path, settings.phone_salt)
-    service = IntelligenceService(store, bundle_loader)
-    proc = Processor(settings, store, client or make_client(settings), service.respond, Guardian(settings, store))
+    reader = media_reader or MediaReader(settings)          # reads photos / PDFs and answers general questions
+    reader = reader if reader.available else None           # no GEMINI_API_KEY: those features stay off
+    service = IntelligenceService(store, bundle_loader, llm=reader)
+    proc = Processor(settings, store, client or make_client(settings), service.respond, Guardian(settings, store),
+                     media=reader)
     app = FastAPI(title="KrishiPulse API", docs_url=None, redoc_url=None)
     app.state.settings, app.state.store, app.state.proc, app.state.service = settings, store, proc, service
 
@@ -52,7 +57,7 @@ def create_app(settings: Settings | None = None, client=None, bundle_loader=None
 
     @app.get("/health")
     def health():
-        return {"status": "ok", "mode": adm.connection(settings)["mode"]}
+        return {"status": "ok", "mode": adm.connection(settings)["mode"], "media_reading": reader is not None}
 
     @app.get("/webhook/whatsapp")
     def verify(request: Request):
@@ -61,12 +66,15 @@ def create_app(settings: Settings | None = None, client=None, bundle_loader=None
             raise HTTPException(status_code=403, detail="verification failed")
         return Response(content=challenge, media_type="text/plain")
 
-    def _process(body: bytes):
+    def _process(body: bytes, attachments: dict | None = None):
         import json
         try:
             batch = parse_payload(json.loads(body))
         except ValueError:
             return
+        for m in batch.messages:       # a photo / PDF travels beside the Meta-shaped payload, never inside the database
+            if attachments and m.wamid in attachments:
+                m.attachment = attachments[m.wamid]
         proc.handle_batch(batch, _now())
 
     @app.post("/webhook/whatsapp")
@@ -89,7 +97,7 @@ def create_app(settings: Settings | None = None, client=None, bundle_loader=None
                 or not hmac.compare_digest(x_bridge_token, settings.bridge_token):
             raise HTTPException(status_code=401, detail="bridge token required")
         body = await request.body()
-        if len(body) > MAX_BODY:
+        if len(body) > MAX_BRIDGE_BODY:
             raise HTTPException(status_code=413, detail="payload too large")
         import json
         try:
@@ -97,13 +105,18 @@ def create_app(settings: Settings | None = None, client=None, bundle_loader=None
             mid, phone = opaque_id(str(m["id"])[:200]), "".join(ch for ch in str(m["from"]) if ch.isdigit())
             ts = int(m.get("timestamp") or _now().timestamp())
             kind = "text" if m.get("type", "text") == "text" else "other"
+            media = m.get("media")
+            att = None
+            if isinstance(media, dict):   # a photo or PDF, or a note that the bridge skipped it (too big, wrong type)
+                att = {"skipped": str(media["skipped"])[:20]} if media.get("skipped") else \
+                      {"data": str(media.get("data", "")), "mime": str(media.get("mime", ""))[:100]}
             raw = {"id": mid, "from": phone, "timestamp": str(ts), "type": kind, "text": {"body": str(m.get("text", ""))}}
         except (ValueError, KeyError, TypeError):
             raise HTTPException(status_code=400, detail="bad message")
         payload = {"object": "whatsapp_business_account", "entry": [{"id": "bridge", "changes": [{
             "field": "messages", "value": {"messaging_product": "whatsapp", "metadata": {"phone_number_id": ""},
                                            "messages": [raw], "statuses": []}}]}]}
-        background.add_task(_process, json.dumps(payload).encode())
+        background.add_task(_process, json.dumps(payload).encode(), {mid: att} if att else None)
         return {"status": "received"}
 
     @app.get("/admin/usage")

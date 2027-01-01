@@ -21,6 +21,7 @@ class InboundMessage:
     reply_id: str = ""         # id of a tapped button / list row
     media_id: str = ""
     phone_number_id: str = ""
+    attachment: dict | None = None   # photo / PDF from the QR bridge; held in memory for one reply, never stored
 
 
 @dataclass

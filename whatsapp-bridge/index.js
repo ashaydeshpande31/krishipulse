@@ -17,7 +17,7 @@ const QRCode = require('qrcode');
 const { Client, LocalAuth } = require('whatsapp-web.js');
 const {
   toChatId, parseAllowlist, isPersonalChat, makeQueue, jitter, maskPhone, MessageLog, digits,
-  AllowStore, PendingSenders, SenderControl,
+  AllowStore, PendingSenders, SenderControl, classifyMedia,
 } = require('./lib');
 const { createServer } = require('./server');
 
@@ -30,6 +30,7 @@ const pending = new PendingSenders(20);
 const chatIds = new Map();   // digits -> the chat id WhatsApp used (may be a hidden "@lid" id), so replies go to the same chat
 const MIN_GAP = Number(process.env.BRIDGE_MIN_GAP_MS || 4000);
 const MAX_GAP = Number(process.env.BRIDGE_MAX_GAP_MS || 9000);
+const MAX_MEDIA = Number(process.env.BRIDGE_MAX_MEDIA_MB || 6) * 1000 * 1000;   // photos and PDFs bigger than this are skipped
 
 if (!TOKEN || TOKEN.length < 12) {
   console.error('Set WA_BRIDGE_TOKEN to a long random word (same value in the API window). Not starting.');
@@ -115,7 +116,7 @@ async function forwardToApi(body) {
 }
 
 async function deliverInbound(held) {
-  log.add('in', held.body.from, held.body.type === 'text' ? held.body.text : '[not text]');
+  log.add('in', held.body.from, held.body.type === 'text' ? held.body.text : `${held.label || '[not text]'}${held.body.text ? ' ' + held.body.text : ''}`);
   await forwardToApi(held.body);
 }
 
@@ -138,6 +139,16 @@ async function resolvePhone(msg) {
   return '';
 }
 
+/** Download a photo or PDF (only for approved senders) and add it to the message for the API. Nothing is saved to disk. */
+async function attachMedia(msg, body) {
+  try {
+    body.media = classifyMedia(await msg.downloadMedia(), MAX_MEDIA);
+  } catch (e) {
+    console.error('Could not download the photo or file:', e.message);
+    body.media = { skipped: 'download' };
+  }
+}
+
 async function onMessage(msg) {
   if (!isPersonalChat(msg)) return;   // groups, status updates and our own messages are never handled
   const idDigits = digits(msg.from);
@@ -146,12 +157,14 @@ async function onMessage(msg) {
   if (phone) chatIds.set(phone, msg.from);
   const who = phone || idDigits;
   console.log(`Message received from ${maskPhone(who)}`);
+  const isMedia = Boolean(msg.hasMedia) && (msg.type === 'image' || msg.type === 'document');
   const held = {
     text: msg.type === 'chat' ? msg.body : '',
+    label: isMedia ? (msg.type === 'image' ? '[photo]' : '[file]') : '',
     body: {
       id: msg.id && msg.id._serialized ? msg.id._serialized : String(msg.id),
       from: `${who}@c.us`,
-      text: msg.type === 'chat' ? msg.body : '',
+      text: msg.type === 'chat' || isMedia ? String(msg.body || '').slice(0, 500) : '',   // for a photo / file this is the caption
       type: msg.type === 'chat' ? 'text' : 'other',
       timestamp: msg.timestamp,
     },
@@ -160,6 +173,7 @@ async function onMessage(msg) {
     pending.add(idDigits, held);       // waits on the page: click Approve and it is answered
     return noteIgnored(`${maskPhone(who)} is waiting for your approval on the bridge page`);
   }
+  if (isMedia) await attachMedia(msg, held.body);
   await deliverInbound(held);
 }
 

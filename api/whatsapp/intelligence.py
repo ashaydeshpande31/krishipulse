@@ -80,7 +80,8 @@ def _name_mandi(m, lang):
 class IntelligenceService:
     """`respond(farmer, text, lang, now)` is the function the Processor calls for every question."""
 
-    def __init__(self, store, bundle_loader=None, ttl_s=600, clock=time.monotonic):
+    def __init__(self, store, bundle_loader=None, ttl_s=600, clock=time.monotonic, llm=None):
+        self.llm = llm   # optional: answers general farming questions the rules below do not cover
         if bundle_loader is None:
             from kplib.data import load_bundle as bundle_loader
         self.store, self._load, self._ttl, self._clock = store, bundle_loader, ttl_s, clock
@@ -285,6 +286,9 @@ class IntelligenceService:
             return self._price(b, crop, mandi, lang)  # asks for the crop or mandi if either is missing
         if crop and mandi:
             return self._price(b, crop, mandi, lang)
+        general = self.llm.answer_text(q, lang) if (self.llm is not None and q) else None
+        if general:
+            return general
         return _t(lang, "I did not understand that. Send MENU to see what I can answer.",
                   "मला हे समजले नाही. मी काय सांगू शकतो ते पाहण्यासाठी MENU पाठवा.")
 

@@ -198,4 +198,15 @@ class SenderControl {
   setOpen(b) { this.allow.setOpen(b); return true; }
 }
 
-module.exports = { AllowStore, PendingSenders, SenderControl, digits, toChatId, parseAllowlist, isPersonalChat, isAllowed, shouldHandle, tokenOk, makeQueue, jitter, maskPhone, contactKey, MessageLog };
+const MEDIA_OK = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
+
+/** What to forward for a downloaded photo / file: the file itself, or a note saying why it is skipped. */
+function classifyMedia(m, maxBytes) {
+  if (!m || !m.data) return { skipped: 'download' };
+  const mime = String(m.mimetype || '').split(';')[0].trim().toLowerCase();
+  if (!MEDIA_OK.has(mime)) return { skipped: 'unsupported' };
+  if (Math.floor(String(m.data).length * 3 / 4) > maxBytes) return { skipped: 'too_big' };
+  return { mime, data: m.data, filename: String(m.filename || '').slice(0, 120) };
+}
+
+module.exports = { classifyMedia, AllowStore, PendingSenders, SenderControl, digits, toChatId, parseAllowlist, isPersonalChat, isAllowed, shouldHandle, tokenOk, makeQueue, jitter, maskPhone, contactKey, MessageLog };

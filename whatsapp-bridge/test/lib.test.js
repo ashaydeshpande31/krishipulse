@@ -109,3 +109,16 @@ test('junk numbers (like a placeholder "91") are never approved', () => {
   assert.strictEqual(a.size, 1);
   assert.ok(!a.permits(['91']));
 });
+
+test('photos and PDFs: kept when supported and small, otherwise skipped with a reason', () => {
+  const { classifyMedia } = require('../lib');
+  const b64 = (n) => Buffer.alloc(n, 1).toString('base64');
+  assert.deepEqual(classifyMedia(null, 1000), { skipped: 'download' });
+  assert.deepEqual(classifyMedia({ mimetype: 'image/jpeg', data: '' }, 1000), { skipped: 'download' });
+  assert.deepEqual(classifyMedia({ mimetype: 'video/mp4', data: b64(10) }, 1000), { skipped: 'unsupported' });
+  assert.deepEqual(classifyMedia({ mimetype: 'image/png', data: b64(5000) }, 1000), { skipped: 'too_big' });
+  const ok = classifyMedia({ mimetype: 'Application/PDF; charset=x', data: b64(100), filename: 'rates.pdf' }, 1000);
+  assert.equal(ok.mime, 'application/pdf');
+  assert.equal(ok.filename, 'rates.pdf');
+  assert.equal(ok.data, b64(100));
+});

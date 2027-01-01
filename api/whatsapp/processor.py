@@ -34,6 +34,10 @@ TEXTS = {
             "and saved. We will respond when messaging becomes available again. Thank you for your patience.",
         MR: "🌱 KrishiPulse ची मोफत मेसेज मर्यादा सध्या पूर्ण झाली आहे. तुमचा प्रश्न सुरक्षितपणे जतन केला आहे. "
             "मेसेजिंग पुन्हा उपलब्ध झाल्यावर आम्ही उत्तर देऊ. धन्यवाद!"},
+    "media_off": {EN: "I received your photo or file, but reading photos and PDFs is not switched on yet. "
+                      "Please type your question, for example: cotton price in Akola.",
+                  MR: "तुमचा फोटो/फाईल मिळाली, पण फोटो आणि PDF वाचण्याची सुविधा अजून सुरू नाही. "
+                      "कृपया प्रश्न टाइप करा, उदा: अकोला कापूस भाव."},
     "voice_unavailable": {EN: "Voice messages are not enabled yet. Please type your question.",
                           MR: "व्हॉइस मेसेज सध्या उपलब्ध नाहीत. कृपया तुमचा प्रश्न टाइप करा."},
 }
@@ -50,8 +54,9 @@ def _word(text: str) -> str:
 
 class Processor:
     def __init__(self, settings: Settings, store: Store, client, responder, guardian: Guardian | None = None,
-                 stt=None):
+                 stt=None, media=None):
         self.s, self.store, self.client, self.responder = settings, store, client, responder
+        self.media = media   # reads photos and PDFs (api/whatsapp/media.py); None = not switched on
         self.guardian = guardian or Guardian(settings, store)
         self.stt = stt
 
@@ -110,6 +115,8 @@ class Processor:
             self._finish(msg.wamid, S.RATE_LIMITED, now)
             return S.RATE_LIMITED
 
+        if msg.attachment is not None:
+            return self._handle_attachment(farmer, msg, text, lang, now)
         if msg.type == "audio" and not text:
             return self._reply(farmer, msg.wamid, TEXTS["voice_unavailable"][lang], "reply", lang, now)
         if not text:
@@ -123,6 +130,15 @@ class Processor:
         return self._deliver(farmer, msg.wamid, body, "reply", decision, now)
 
     # ---- helpers --------------------------------------------------------
+    def _handle_attachment(self, farmer: dict, msg: InboundMessage, caption: str, lang: str, now: datetime) -> str:
+        """A photo or PDF. The file is read once for this reply and is never written to the database."""
+        att, msg.attachment = msg.attachment, None
+        decision = self.guardian.decide(farmer, now)
+        if not decision.allow:
+            return self._queue(farmer, msg.wamid, decision.reason, lang, now)
+        body = self.media.read(att, caption, lang) if self.media is not None else TEXTS["media_off"][lang]
+        return self._deliver(farmer, msg.wamid, body, "reply", decision, now)
+
     def _finish(self, wamid: str, status: str, now: datetime, error: str = ""):
         self.store.set_inbound(wamid, status=status, processed_at=iso(now), error=error)
 

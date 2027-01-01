@@ -85,6 +85,11 @@ class Settings:
     stt_provider: str = "none"
     stt_url: str = ""
     stt_token: str = ""
+    # Optional AI reader for photos, PDFs and free-form questions (Google Gemini API). The key lives only in the
+    # environment. Without it the assistant still works; photos and PDFs just get an honest "not switched on" reply.
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-flash-latest"
+    media_max_bytes: int = 6_000_000
 
     @classmethod
     def from_env(cls, env=None) -> "Settings":
@@ -117,12 +122,14 @@ class Settings:
             max_proactive_per_day=_int(e.get("WA_MAX_PROACTIVE_PER_DAY"), 2),
             send_interval_s=_float(e.get("WA_SEND_INTERVAL_S"), 1.0), queue_batch=_int(e.get("WA_QUEUE_BATCH"), 20),
             queue_interval_s=_int(e.get("WA_QUEUE_INTERVAL_S"), 300),
-            stt_provider=e.get("STT_PROVIDER", "none"), stt_url=e.get("STT_URL", ""), stt_token=e.get("STT_TOKEN", ""))
+            stt_provider=e.get("STT_PROVIDER", "none"), stt_url=e.get("STT_URL", ""), stt_token=e.get("STT_TOKEN", ""),
+            gemini_api_key=e.get("GEMINI_API_KEY", ""), gemini_model=e.get("GEMINI_MODEL") or d.gemini_model,
+            media_max_bytes=_int(e.get("WA_MEDIA_MAX_BYTES"), d.media_max_bytes))
 
     def public(self) -> dict:
         """Settings safe to show in the dashboard: secrets are reported only as set / not set."""
         secret = {"verify_token", "app_secret", "access_token", "admin_token", "phone_salt", "stt_token",
-                  "bridge_token"}
+                  "bridge_token", "gemini_api_key"}
         out = {}
         for f in fields(self):
             v = getattr(self, f.name)
