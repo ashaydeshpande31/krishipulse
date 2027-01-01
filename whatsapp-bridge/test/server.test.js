@@ -73,3 +73,20 @@ test('a failed send is reported with its status, not hidden', async () => {
     assert.match((await r.json()).error, /allowlist/);
   } finally { s.server.close(); }
 });
+
+test('the page is served with the token filled in, and only to this laptop', async () => {
+  const http = require('node:http');
+  const s = await start();
+  try {
+    const page = await (await fetch(s.base() + '/')).text();
+    assert.ok(page.includes(JSON.stringify(TOKEN)));
+    assert.ok(!page.includes('__KP_TOKEN__'));
+    assert.ok(!/id="token"/.test(page));                     // no token box to fill in
+    const evil = await new Promise((resolve, reject) => {    // a request carrying another hostname
+      const req = http.request({ host: '127.0.0.1', port: s.server.address().port, path: '/', headers: { Host: 'evil.example.com' } },
+        (res) => { res.resume(); resolve(res.statusCode); });
+      req.on('error', reject); req.end();
+    });
+    assert.strictEqual(evil, 403);
+  } finally { s.server.close(); }
+});

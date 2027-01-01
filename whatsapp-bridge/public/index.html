@@ -45,11 +45,6 @@
 <main>
   <section class="card" aria-live="polite">
     <h2>Connection <span id="pill" class="pill starting">starting</span></h2>
-    <div id="tokenBox">
-      <label for="token" class="note">Bridge token (the WA_BRIDGE_TOKEN you set)</label>
-      <input id="token" type="password" autocomplete="off" placeholder="paste the token">
-      <p><button class="primary" id="save">Open</button></p>
-    </div>
     <div id="qrBox" hidden>
       <img id="qr" alt="WhatsApp link QR code" hidden>
       <ol class="steps">
@@ -78,7 +73,7 @@
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  let token = ''; try { token = sessionStorage.getItem('kpbt') || ''; } catch (e) {}
+  const token = "__KP_TOKEN__";  // filled in by the bridge when it serves this page (local only)
   let current = null;
   const H = () => ({ 'X-Bridge-Token': token });
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
@@ -86,14 +81,13 @@
 
   async function get(path) {
     const r = await fetch(path, { headers: H() });
-    if (r.status === 401) { $('tokenBox').hidden = false; throw new Error('token'); }
+    if (r.status === 401) throw new Error('token');
     return r.json();
   }
   async function tick() {
     if (!token) return;
     try {
       const st = await get('/api/status');
-      $('tokenBox').hidden = true;
       $('pill').className = 'pill ' + st.state;
       $('pill').textContent = ({ ready:'linked', qr:'scan the QR', starting:'starting', authenticated:'linking...', disconnected:'disconnected' })[st.state] || st.state;
       $('qrBox').hidden = st.state !== 'qr';
@@ -106,7 +100,7 @@
       $('recv').textContent = st.received; $('sent').textContent = st.sent24h;
       $('allow').textContent = st.allowlist ? st.allowlist + ' number(s)' : 'OFF (anyone who writes first)';
       draw((await get('/api/messages')).messages);
-    } catch (e) { if (e.message !== 'token') $('pill').textContent = 'bridge not reachable'; }
+    } catch (e) { $('pill').textContent = e.message === 'token' ? 'restart the bridge' : 'bridge not reachable'; }
   }
   function draw(all) {
     const by = {};
@@ -121,7 +115,6 @@
   }
   $('people').addEventListener('click', (e) => { const p = e.target.closest('.person'); if (p) { current = p.dataset.k; tick(); } });
   $('people').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const p = e.target.closest('.person'); if (p) { current = p.dataset.k; tick(); } } });
-  $('save').onclick = () => { token = $('token').value.trim(); try { sessionStorage.setItem('kpbt', token); } catch (e) {} tick(); };
   $('logout').onclick = async () => {
     if (!confirm('Disconnect this phone? You will need to scan a new QR.')) return;
     await fetch('/api/logout', { method: 'POST', headers: H() }); tick();

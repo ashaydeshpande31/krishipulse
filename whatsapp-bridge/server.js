@@ -1,17 +1,23 @@
 'use strict';
 /** The bridge's web page and its small JSON API. No WhatsApp code here, so it can be tested without a phone. */
+const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
 const { tokenOk } = require('./lib');
 
+const LOCAL_HOST = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
+
 /**
  * deps: { token, getState(), getQr(), log (MessageLog), send({to,text}), logout() }
- * Only /health and the static page are open. Everything under /api and /send needs X-Bridge-Token.
+ * The page is served with the token filled in (it is only reachable from this laptop), so nobody types it.
+ * Everything under /api and /send still needs X-Bridge-Token, which is how the Python API calls /send.
  */
 function createServer(deps) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '64kb' }));
+  // Only this laptop: blocks other websites that try to reach the bridge through a tricked hostname (DNS rebinding).
+  app.use((req, res, next) => (LOCAL_HOST.test(req.headers.host || '') ? next() : res.status(403).send('local access only')));
   app.use((_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     res.set('X-Content-Type-Options', 'nosniff');
@@ -20,7 +26,11 @@ function createServer(deps) {
   });
 
   app.get('/health', (_req, res) => res.json({ ready: deps.getState().state === 'ready' }));
-  app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+  app.get('/', (_req, res) => {
+    const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+    const safe = JSON.stringify(String(deps.token)).replace(/</g, '\\u003c');
+    res.type('html').send(html.replace('"__KP_TOKEN__"', () => safe));
+  });
 
   const guard = (req, res, next) =>
     (tokenOk(req.get('X-Bridge-Token'), deps.token) ? next() : res.status(401).json({ error: 'token required' }));
