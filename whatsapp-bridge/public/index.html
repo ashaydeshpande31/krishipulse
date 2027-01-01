@@ -57,6 +57,10 @@
         <li>Scan this QR. It refreshes by itself.</li>
       </ol>
     </div>
+    <div id="waitBox" hidden>
+      <p id="waitText" class="note"></p>
+      <p><button id="reset">Start over (new QR)</button></p>
+    </div>
     <div id="info" hidden>
       <div class="kv"><span>Linked number</span><b id="linked">-</b></div>
       <div class="kv"><span>Questions received</span><b id="recv">0</b></div>
@@ -110,6 +114,9 @@
       $('pill').textContent = ({ ready:'linked', qr:'scan the QR', starting:'starting', authenticated:'linking...', disconnected:'disconnected' })[st.state] || st.state;
       $('qrBox').hidden = st.state !== 'qr';
       $('info').hidden = st.state !== 'ready';
+      $('waitBox').hidden = st.state === 'ready' || st.state === 'qr';
+      $('waitText').textContent = st.state === 'disconnected' ? 'WhatsApp disconnected. It will try again by itself; or start over to get a new QR.'
+        : 'Opening WhatsApp Web' + (st.loading ? ' (' + st.loading + ')' : '') + ' - waiting ' + st.waitedSec + 's. This can take up to a minute or two. If it stays here, click Start over.';
       if (st.state === 'qr') {
         const q = await get('/api/qr');
         if (q.qr) { $('qr').src = q.qr; $('qr').hidden = false; }
@@ -157,6 +164,10 @@
   }
   $('people').addEventListener('click', (e) => { const p = e.target.closest('.person'); if (p) { current = p.dataset.k; tick(); } });
   $('people').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const p = e.target.closest('.person'); if (p) { current = p.dataset.k; tick(); } } });
+  $('reset').onclick = async () => {
+    if (!confirm('Start over? You will need to scan a new QR with the spare phone.')) return;
+    await fetch('/api/logout', { method: 'POST', headers: H() }); tick();
+  };
   $('logout').onclick = async () => {
     if (!confirm('Disconnect this phone? You will need to scan a new QR.')) return;
     await fetch('/api/logout', { method: 'POST', headers: H() }); tick();

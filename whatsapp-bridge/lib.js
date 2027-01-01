@@ -123,11 +123,11 @@ class AllowStore {
     if (file) {
       try {
         const j = JSON.parse(fs.readFileSync(file, 'utf8'));
-        (j.ids || []).forEach((i) => { const d = digits(i); if (d) this.ids.add(d); });
+        (j.ids || []).forEach((i) => { const d = digits(i); if (/^\d{7,20}$/.test(d)) this.ids.add(d); });
         this.open = !!j.open;
       } catch (_) { /* first run */ }
     }
-    seed.forEach((i) => { const d = digits(i); if (d) this.ids.add(d); });
+    seed.forEach((i) => { const d = digits(i); if (/^\d{7,20}$/.test(d)) this.ids.add(d); });  // junk like "91" is dropped
     this._save();
   }
   _save() {

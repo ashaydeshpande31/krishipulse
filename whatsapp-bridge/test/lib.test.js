@@ -102,3 +102,10 @@ test('allow store saves approvals to a file and only approved numbers pass', () 
   assert.strictEqual(p.list()[0].preview, 'three');
   assert.ok(!JSON.stringify(p.list()).includes('333333333333'));
 });
+
+test('junk numbers (like a placeholder "91") are never approved', () => {
+  const { AllowStore } = require('../lib');
+  const a = new AllowStore(null, ['91', 'abc', '', '919876543210']);
+  assert.strictEqual(a.size, 1);
+  assert.ok(!a.permits(['91']));
+});

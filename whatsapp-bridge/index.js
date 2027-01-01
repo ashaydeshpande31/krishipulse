@@ -11,6 +11,7 @@
  * UNOFFICIAL: WhatsApp Web automation is not allowed by WhatsApp's terms and the number can be banned.
  * Use a spare number, keep the allowlist on for demos, and never message people who did not write first.
  */
+const fs = require('node:fs');
 const path = require('node:path');
 const QRCode = require('qrcode');
 const { Client, LocalAuth } = require('whatsapp-web.js');
@@ -37,6 +38,14 @@ if (!TOKEN || TOKEN.length < 12) {
 
 const log = new MessageLog(200);
 let state = 'starting';   // starting | qr | authenticated | ready | disconnected
+let stateSince = Date.now();
+let loading = '';
+let stuckRetries = 0;
+
+function setState(next) {
+  if (next !== state) { state = next; stateSince = Date.now(); }
+  if (next === 'ready' || next === 'qr') { stuckRetries = 0; loading = ''; }
+}
 let qrRaw = null;
 let me = null;
 let client = null;
@@ -55,17 +64,21 @@ function build() {
     authStrategy: new LocalAuth({ dataPath: '.wwebjs_auth' }), // the session stays on this laptop; it is git-ignored
     puppeteer: { headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] },
   });
-  client.on('qr', (qr) => { state = 'qr'; qrRaw = qr; me = null; });
-  client.on('authenticated', () => { state = 'authenticated'; qrRaw = null; });
-  client.on('auth_failure', (m) => { console.error('Auth failed:', m); state = 'disconnected'; });
+  client.on('loading_screen', (percent, message) => {
+    loading = `${percent}% ${message || ''}`.trim();
+    console.log('Loading WhatsApp Web: ' + loading);
+  });
+  client.on('qr', (qr) => { setState('qr'); qrRaw = qr; me = null; });
+  client.on('authenticated', () => { setState('authenticated'); qrRaw = null; });
+  client.on('auth_failure', (m) => { console.error('Auth failed:', m); setState('disconnected'); });
   client.on('ready', () => {
-    state = 'ready'; qrRaw = null;
+    setState('ready'); qrRaw = null;
     me = client.info && client.info.wid ? client.info.wid.user : null;
     console.log('WhatsApp is linked and ready. Open the bridge page to approve who can talk to it.');
   });
   client.on('disconnected', (why) => {
     console.error('Disconnected:', why);
-    state = 'disconnected'; me = null;
+    setState('disconnected'); me = null;
     setTimeout(() => restart(false).catch((e) => console.error('restart failed:', e.message)), 2000);
   });
   client.on('message', onMessage);
@@ -77,8 +90,12 @@ async function restart(doLogout) {
   try {
     if (doLogout) { try { await client.logout(); } catch (e) { console.error('logout:', e.message); } }
     try { await client.destroy(); } catch (_) { /* already closed */ }
-    state = 'starting'; qrRaw = null; me = null;
-    if (doLogout) log.clear();
+    setState('starting'); qrRaw = null; me = null;
+    if (doLogout) {
+      log.clear();
+      // forget the saved WhatsApp login only (not the approved-numbers file), so a fresh QR appears
+      try { fs.rmSync(path.join('.wwebjs_auth', 'session'), { recursive: true, force: true }); } catch (e) { console.error('could not clear the session:', e.message); }
+    }
     build();
     await client.initialize();
   } finally { restarting = false; }
@@ -171,7 +188,8 @@ const app = createServer({
   senders,
   getState: () => ({
     state, linked: me ? maskPhone(me) : null, allowlist: allowed.size, open: allowed.open, api: API,
-    sent24h: log.sentSince(24 * 3600 * 1000), ignored, lastIgnored, received: log.list().filter((m) => m.dir === 'in').length,
+    sent24h: log.sentSince(24 * 3600 * 1000), ignored, lastIgnored,
+    loading, waitedSec: Math.round((Date.now() - stateSince) / 1000), received: log.list().filter((m) => m.dir === 'in').length,
   }),
   getQr: async () => (qrRaw ? QRCode.toDataURL(qrRaw, { margin: 1, width: 320 }) : null),
   send: enqueue,
@@ -181,5 +199,15 @@ const app = createServer({
 app.listen(PORT, '127.0.0.1', () => {
   console.log(`\nBridge page:  http://127.0.0.1:${PORT}   (open it in your browser, scan the QR there)\n`);
 });
+// If WhatsApp Web never finishes loading, try again by itself, then suggest "Start over" on the page.
+setInterval(() => {
+  const waiting = state === 'authenticated' || state === 'starting';
+  if (!waiting || restarting || Date.now() - stateSince < 120000) return;
+  if (stuckRetries >= 3) return;
+  stuckRetries += 1;
+  console.log(`Still loading after 2 minutes. Trying again (${stuckRetries} of 3)...`);
+  restart(false).catch((e) => console.error('retry failed:', e.message));
+}, 15000).unref();
+
 build();
 client.initialize().catch((e) => console.error('WhatsApp failed to start:', e.message));
