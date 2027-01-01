@@ -46,6 +46,12 @@ class Settings:
     phone_number_id: str = ""
     api_version: str = "v21.0"
     graph_base: str = "https://graph.facebook.com"
+    # How replies leave the machine: "meta" = official Cloud API (above credentials);
+    # "bridge" = WhatsApp Web linked by QR scan through whatsapp-bridge/ (unofficial; use a spare number).
+    transport: str = "meta"
+    bridge_url: str = "http://127.0.0.1:3001"
+    bridge_token: str = ""
+    daily_cap: int = 100             # bridge mode: most replies per rolling 24 hours (ban-safety cap)
     live_send: bool = False          # False = dry run: replies are recorded as DRY_RUN, never sent
     allow_unsigned: bool = False     # local development only
     # Admin and storage
@@ -93,6 +99,9 @@ class Settings:
             verify_token=e.get("WA_VERIFY_TOKEN", ""), app_secret=e.get("WA_APP_SECRET", ""),
             access_token=e.get("WA_ACCESS_TOKEN", ""), phone_number_id=e.get("WA_PHONE_NUMBER_ID", ""),
             api_version=e.get("WA_API_VERSION", d.api_version), graph_base=e.get("WA_GRAPH_BASE", d.graph_base),
+            transport=("bridge" if e.get("WA_TRANSPORT", "meta").strip().lower() == "bridge" else "meta"),
+            bridge_url=e.get("WA_BRIDGE_URL", d.bridge_url), bridge_token=e.get("WA_BRIDGE_TOKEN", ""),
+            daily_cap=_int(e.get("WA_DAILY_CAP"), d.daily_cap),
             live_send=_bool(e.get("WA_LIVE_SEND")), allow_unsigned=_bool(e.get("WA_ALLOW_UNSIGNED")),
             admin_token=e.get("KP_ADMIN_TOKEN", ""), db_path=e.get("KP_WA_DB", d.db_path),
             phone_salt=e.get("WA_PHONE_SALT", d.phone_salt),
@@ -111,12 +120,19 @@ class Settings:
 
     def public(self) -> dict:
         """Settings safe to show in the dashboard: secrets are reported only as set / not set."""
-        secret = {"verify_token", "app_secret", "access_token", "admin_token", "phone_salt", "stt_token"}
+        secret = {"verify_token", "app_secret", "access_token", "admin_token", "phone_salt", "stt_token",
+                  "bridge_token"}
         out = {}
         for f in fields(self):
             v = getattr(self, f.name)
             out[f.name] = ("set" if v else "not set") if f.name in secret else v
         return out
 
+    @property
+    def is_bridge(self) -> bool:
+        return self.transport == "bridge"
+
     def credentials_ready(self) -> bool:
+        if self.is_bridge:  # no Meta credentials exist in this mode: the QR link is the login
+            return bool(self.bridge_token and self.bridge_url)
         return bool(self.access_token and self.phone_number_id and self.app_secret and self.verify_token)

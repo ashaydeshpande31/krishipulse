@@ -4,6 +4,7 @@ Endpoints
   GET  /health                          liveness
   GET  /webhook/whatsapp                Meta webhook verification (hub.challenge)
   POST /webhook/whatsapp                incoming messages and delivery statuses (signature required)
+  POST /bridge/inbound                  message from whatsapp-bridge/ (QR mode; X-Bridge-Token)
   GET  /admin/usage                     usage vs allowance, queue and failures (X-Admin-Token)
   POST /admin/recover                   answer queued questions if the guardian allows (X-Admin-Token)
   POST /admin/alerts/run                evaluate and send due alerts (X-Admin-Token)
@@ -20,7 +21,7 @@ from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request, Re
 
 from . import whatsapp  # noqa: F401  (also puts app/ and src/ on sys.path via api/__init__)
 from .whatsapp import admin as adm
-from .whatsapp.client import make_client
+from .whatsapp.client import make_client, opaque_id
 from .whatsapp.config import Settings
 from .whatsapp.guardian import Guardian
 from .whatsapp.intelligence import IntelligenceService
@@ -77,6 +78,32 @@ def create_app(settings: Settings | None = None, client=None, bundle_loader=None
         if not settings.allow_unsigned and not verify_signature(body, x_hub_signature_256, settings.app_secret):
             raise HTTPException(status_code=403, detail="bad signature")
         background.add_task(_process, body)  # answer Meta fast; duplicates are ignored by message id
+        return {"status": "received"}
+
+    @app.post("/bridge/inbound")
+    async def bridge_inbound(request: Request, background: BackgroundTasks,
+                             x_bridge_token: str | None = Header(default=None)):
+        """A message the QR bridge received. Turned into the same structure a Meta webhook gives, so the
+        duplicate check, consent, guardian and answers are exactly the ones already tested."""
+        if not settings.is_bridge or not settings.bridge_token or not x_bridge_token \
+                or not hmac.compare_digest(x_bridge_token, settings.bridge_token):
+            raise HTTPException(status_code=401, detail="bridge token required")
+        body = await request.body()
+        if len(body) > MAX_BODY:
+            raise HTTPException(status_code=413, detail="payload too large")
+        import json
+        try:
+            m = json.loads(body)
+            mid, phone = opaque_id(str(m["id"])[:200]), "".join(ch for ch in str(m["from"]) if ch.isdigit())
+            ts = int(m.get("timestamp") or _now().timestamp())
+            kind = "text" if m.get("type", "text") == "text" else "other"
+            raw = {"id": mid, "from": phone, "timestamp": str(ts), "type": kind, "text": {"body": str(m.get("text", ""))}}
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(status_code=400, detail="bad message")
+        payload = {"object": "whatsapp_business_account", "entry": [{"id": "bridge", "changes": [{
+            "field": "messages", "value": {"messaging_product": "whatsapp", "metadata": {"phone_number_id": ""},
+                                           "messages": [raw], "statuses": []}}]}]}
+        background.add_task(_process, json.dumps(payload).encode())
         return {"status": "received"}
 
     @app.get("/admin/usage")

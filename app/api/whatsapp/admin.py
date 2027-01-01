@@ -30,7 +30,12 @@ def _clip(text: str, n: int = 80) -> str:
 def connection(settings: Settings) -> dict:
     ready = settings.credentials_ready()
     live = settings.live_send and ready
-    return {"credentials_set": ready, "live_send": settings.live_send,
+    if settings.is_bridge:
+        return {"credentials_set": ready, "live_send": settings.live_send, "transport": "bridge",
+                "mode": "LIVE via QR bridge (WhatsApp Web, unofficial)" if live
+                else "DRY RUN (nothing is sent to WhatsApp)",
+                "live": live, "signature_check": "bridge token required"}
+    return {"credentials_set": ready, "live_send": settings.live_send, "transport": "meta",
             "mode": "LIVE" if live else "DRY RUN (nothing is sent to WhatsApp)",
             "live": live, "signature_check": "required" if not settings.allow_unsigned else "OFF (development only)"}
 

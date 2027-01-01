@@ -38,7 +38,31 @@ uvicorn api.main:create_app --factory --port 8000
 ```
 Env vars: `WA_VERIFY_TOKEN`, `WA_APP_SECRET`, `WA_ACCESS_TOKEN`, `WA_PHONE_NUMBER_ID`, `WA_LIVE_SEND`, `WA_DB_PATH`, `WA_ALLOWANCE`, `WA_ADMIN_TOKEN`. Phone numbers are stored hashed and shown only as a short id.
 
-## To go live (not done)
+## QR mode (no Meta account, no API key)
+Same idea as the Bulk WhatsApp Messenger: link a **spare** phone number by scanning a QR (WhatsApp Web, `whatsapp-web.js`). The small Node program in `whatsapp-bridge/` receives messages and sends replies slowly, one at a time. Every decision (answers, consent, caps, queue) stays in the Python API.
+
+```
+farmer -> WhatsApp -> whatsapp-bridge (Node) -> POST /bridge/inbound -> KrishiPulse API
+farmer <- WhatsApp <- whatsapp-bridge (Node) <- POST /send           <- KrishiPulse API
+```
+Setting `WA_TRANSPORT=bridge` changes the rules: there is no 24 hour window and no Meta billing, so the guardian uses a **daily cap** (`WA_DAILY_CAP`, default 100 replies per rolling 24 hours) plus the monthly allowance. At either cap it makes no call, saves the question in the queue, and answers it once on recovery.
+
+Safety: this is **unofficial**. WhatsApp's terms do not allow automating WhatsApp Web, and the number can be banned. Use a spare number, keep `BRIDGE_ALLOWLIST` set for demos (only those numbers get answers), and never message people who did not write first. The linked session lives in `whatsapp-bridge/.wwebjs_auth/` on your laptop and is git-ignored. Never commit it. The bridge listens on 127.0.0.1 only and every call needs the shared token.
+
+Run it (two windows, from the repo root):
+```
+# window 1: API
+$env:PYTHONPATH="app"; $env:WA_TRANSPORT="bridge"; $env:WA_BRIDGE_TOKEN="a-long-random-word-123"; $env:WA_LIVE_SEND="true"; $env:WA_DAILY_CAP="20"; $env:WA_ADMIN_TOKEN="another-word"; $env:WA_DB_PATH="$PWD\wa_real.db"
+python -m uvicorn api.main:create_app --factory --port 8000
+
+# window 2: bridge (first time: npm install)
+cd whatsapp-bridge; npm install
+$env:WA_BRIDGE_TOKEN="a-long-random-word-123"; $env:BRIDGE_ALLOWLIST="91YOURNUMBER"
+node index.js
+```
+Scan the QR on the spare phone (WhatsApp > Linked devices), then message that number from a phone in the allowlist.
+
+## Official route: Meta Cloud API (not done)
 1. Create a Meta developer app and a WhatsApp test number.
 2. Host `api.main` on a public HTTPS server. The Databricks App cannot receive the webhook, so this is a separate service.
 3. Set the webhook URL to `/webhook/whatsapp` with your verify token.

@@ -96,13 +96,23 @@ class Guardian:
                           period=u["period"], threshold=pct, used=u["used"], allowance=p.allowance)
         return new
 
+    def sent_last_24h(self, now: datetime) -> int:
+        return self.store.period_stats(now - timedelta(hours=24), now + timedelta(seconds=1))["counted"]
+
     def window_open(self, farmer: dict, now: datetime) -> bool:
+        if self.settings.is_bridge:  # WhatsApp Web has no 24 hour rule; the daily cap protects the number instead
+            return True
         last = parse_iso(farmer.get("last_inbound_at"))
         return bool(last) and now - last < timedelta(hours=self.settings.window_hours)
 
     def decide(self, farmer: dict, now: datetime) -> Decision:
         """May we call the WhatsApp API for this farmer now? A deny means: make no API call."""
         p = self.policy()
+        if self.settings.is_bridge:
+            # No Meta billing here, so no paid path. Two caps keep a linked number safe: monthly and daily.
+            if self.usage(now)["level"] == "exhausted" or self.sent_last_24h(now) >= max(self.settings.daily_cap, 0):
+                return Decision(False, reason=LIMIT)
+            return Decision(True, "service", False)
         if not self.window_open(farmer, now):
             if p.allow_paid and self.settings.template_name:
                 return Decision(True, "template", True)

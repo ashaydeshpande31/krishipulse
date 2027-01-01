@@ -120,6 +120,62 @@ class WhatsAppClient:
             return None
 
 
+def opaque_id(raw: str) -> str:
+    """WhatsApp Web message ids contain the phone number ("true_9198...@c.us_ABC"). Store only a stable hash."""
+    import hashlib
+    return "wb-" + hashlib.sha256(str(raw).encode()).hexdigest()[:32]
+
+
+class BridgeClient:
+    """Sends through whatsapp-bridge/ (WhatsApp Web linked by QR). Only plain text can be sent this way,
+    so a paid template never applies here. Never logs the token or message bodies."""
+
+    def __init__(self, settings: Settings, session=None, sleeper=time.sleep):
+        if session is None:
+            import requests
+            session = requests.Session()
+        self.s, self.session, self.sleep = settings, session, sleeper
+
+    def send(self, payload: dict) -> SendResult:
+        body = (payload.get("text") or {}).get("body") or ""
+        to = str(payload.get("to") or "")
+        if not body or not to:
+            return SendResult(False, error="bridge can only send text", attempts=0)
+        url = self.s.bridge_url.rstrip("/") + "/send"
+        headers = {"X-Bridge-Token": self.s.bridge_token, "Content-Type": "application/json"}
+        last = SendResult(False, error="not attempted")
+        for attempt in range(1, self.s.max_retries + 1):
+            try:
+                r = self.session.post(url, json={"to": to, "text": body[:4096]}, headers=headers,
+                                      timeout=max(self.s.timeout_s, 60.0))  # the bridge paces sends on purpose
+            except Exception as e:
+                last = SendResult(False, error=type(e).__name__, retryable=True, attempts=attempt)
+                log_event("bridge send transport error", level=40, attempt=attempt, error=type(e).__name__)
+            else:
+                if 200 <= r.status_code < 300:
+                    try:
+                        mid = str(r.json()["id"])
+                    except Exception:
+                        return SendResult(False, status_code=r.status_code, error="bridge gave no message id",
+                                          attempts=attempt)
+                    return SendResult(True, wamid=opaque_id(mid), status_code=r.status_code, attempts=attempt)
+                retryable = r.status_code in RETRY_STATUS or r.status_code == 503
+                try:
+                    msg = str(r.json().get("error", ""))[:200]
+                except Exception:
+                    msg = f"HTTP {r.status_code}"
+                last = SendResult(False, status_code=r.status_code, error=msg, retryable=retryable, attempts=attempt)
+                log_event("bridge send rejected", level=40, status=r.status_code, attempt=attempt)
+                if not retryable:
+                    return last
+            if attempt < self.s.max_retries:
+                self.sleep(self.s.backoff_base_s * 2 ** (attempt - 1))
+        return last
+
+    def download_media(self, media_id: str):
+        return None
+
+
 class DryRunClient:
     """Used when WA_LIVE_SEND is off: nothing leaves the machine and nothing is marked as sent."""
 
@@ -132,4 +188,6 @@ class DryRunClient:
 
 def make_client(settings: Settings, session=None):
     live = settings.live_send and settings.credentials_ready()
-    return WhatsAppClient(settings, session) if live else DryRunClient()
+    if not live:
+        return DryRunClient()
+    return BridgeClient(settings, session) if settings.is_bridge else WhatsAppClient(settings, session)

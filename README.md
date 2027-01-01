@@ -198,4 +198,4 @@ Health check: Streamlit's built-in `/_stcore/health`. There is no separate REST 
 <!-- KP-FEATURES:END -->
 
 ### WhatsApp Assistant (built and tested with a mocked API)
-Farmers can ask price, forecast and sell-or-wait questions in English or Marathi. A free-allowance guardian stops all sending at the limit, queues messages, and answers them after recovery. It is **not connected to a live WhatsApp number**; sending is off by default. Try the simulation on the "WhatsApp Assistant" page. Details and limits: [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md).
+Farmers can ask price, forecast and sell-or-wait questions in English or Marathi. A free-allowance guardian stops all sending at the limit, queues messages, and answers them after recovery. It can link a spare number by QR scan (no Meta API key; unofficial WhatsApp Web, so the number can be banned) or use Meta's official API. It is **not connected to a live WhatsApp number** in the demo; sending is off by default. Try the simulation on the "WhatsApp Assistant" page. Details and limits: [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md).

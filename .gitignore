@@ -16,3 +16,10 @@ __pycache__/
 .pytest_cache/
 
 !.env.example
+
+# WhatsApp QR bridge: the linked-phone session must never be committed
+whatsapp-bridge/.wwebjs_auth/
+whatsapp-bridge/.wwebjs_cache/
+whatsapp-bridge/node_modules/
+.wwebjs_auth/
+.wwebjs_cache/
