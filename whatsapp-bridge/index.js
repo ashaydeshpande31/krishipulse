@@ -178,7 +178,7 @@ const enqueue = makeQueue(async ({ to, text }) => {
   await new Promise((r) => setTimeout(r, jitter(800, 2200)));
   const sent = await client.sendMessage(chatId, text);
   try { await chat.clearState(); } catch (_) { /* cosmetic */ }
-  log.add('out', chatId, text);
+  log.add('out', d, text);   // same key as the incoming message, so both sit in one conversation
   return sent.id._serialized;
 }, () => jitter(MIN_GAP, MAX_GAP));
 
