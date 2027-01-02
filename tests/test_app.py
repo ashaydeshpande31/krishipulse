@@ -196,3 +196,17 @@ def test_app_other_pair_still_works_next_to_short_pair(run_app, tmp_path):
 
 def test_app_module_imports_cleanly():
     assert importlib.import_module("app_logic") is al
+
+
+def test_prepare_tables_ignores_model_scores_without_metric_columns():
+    """An old Delta model_scores table (no mae/rmse) must not crash the forecast page."""
+    import pandas as pd
+    from app_logic import SCORE_COLUMNS, comparison_table, prepare_tables
+    fc = pd.DataFrame({"commodity": ["Cotton"], "market": ["Akola"]})
+    adv = pd.DataFrame({"commodity": ["Cotton"], "market": ["Akola"]})
+    old = pd.DataFrame({"commodity": ["Cotton"], "market": ["Akola"], "model": ["naive"], "fold": [1]})
+    _, _, scores, _ = prepare_tables(fc, adv, old)
+    assert list(scores.columns) == SCORE_COLUMNS and scores.empty
+    partial = pd.DataFrame({"model": ["naive"], "mae": [1.0], "rmse": [2.0], "mape": [0.5]})
+    t = {"model": "Model", "models": {}, "test_mae": "tm", "test_rmse": "tr", "chosen": "ok"}
+    assert len(comparison_table(partial, t)) == 1

@@ -22,7 +22,9 @@ def prepare_tables(fc, adv, scores=None, status=None):
     for d in (fc, adv):
         if "horizon" not in d.columns:
             d["horizon"] = DEFAULT_HORIZON
-    if scores is None or scores.empty:
+    # An old or differently shaped Delta table (no mae/rmse/...) counts as "no model scores".
+    needed = {"commodity", "market", "model", "mae", "rmse", "mape"}
+    if scores is None or scores.empty or not needed <= set(scores.columns):
         scores = pd.DataFrame(columns=SCORE_COLUMNS)
     elif "horizon" not in scores.columns:
         scores = scores.assign(horizon=DEFAULT_HORIZON)
@@ -89,7 +91,9 @@ def insufficient_message(status_row, t: dict, horizon: int) -> str:
 
 def comparison_table(scores: pd.DataFrame, t: dict) -> pd.DataFrame:
     """Model comparison for one pair/horizon, best validation MAE first, in language `t`."""
-    s = scores.sort_values("mae", na_position="last")
+    s = scores.reindex(columns=list(scores.columns) + [c for c in SCORE_COLUMNS if c not in scores.columns])
+    s["selected"] = s["selected"].fillna(False)
+    s = s.sort_values("mae", na_position="last")
     out = pd.DataFrame({
         t["model"]: s["model"].map(lambda m: t["models"].get(m, m)),
         "MAE": s["mae"].round(1), "RMSE": s["rmse"].round(1), "MAPE %": s["mape"].round(2),
