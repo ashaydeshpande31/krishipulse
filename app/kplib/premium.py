@@ -98,8 +98,8 @@ h2, h3 {color: #eafaf0;}
 .kp-scene-crops span {font-size: 1.8rem; transform-origin: 50% 100%; animation: kp-sway 4.5s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(0,0,0,.45));}
 .kp-scene-crops span:nth-child(2) {animation-delay: -1s;} .kp-scene-crops span:nth-child(3) {animation-delay: -2s;} .kp-scene-crops span:nth-child(4) {animation-delay: -3s;}
 .kp-ticker {position: absolute; left: 5.4rem; right: 11rem; top: .95rem; overflow: hidden; white-space: nowrap; z-index: 2;
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);}
-.kp-ticker-in {display: inline-block; animation: kp-marquee 34s linear infinite; font-size: .82rem; font-weight: 700; letter-spacing: .06em; color: #f3e4b0; text-transform: uppercase;}
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 94%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 94%, transparent);}
+.kp-ticker-in {display: inline-block; padding-left: 1.8rem; animation: kp-marquee 34s linear infinite; font-size: .82rem; font-weight: 700; letter-spacing: .06em; color: #f3e4b0; text-transform: uppercase;}
 .kp-ticker-in i {font-style: normal; color: var(--kp-mint); padding: 0 .9rem;}
 
 /* ---- buttons, inputs ---- */
@@ -150,6 +150,38 @@ h2, h3 {color: #eafaf0;}
   box-shadow: 0 0 0 4px rgba(245,196,81,.08), 0 14px 34px rgba(0,0,0,.45);}
 [data-testid="stChatInput"] textarea {font-size: 1rem;}
 
+/* ---- round 2 polish ---- */
+@keyframes kp-flow {from {background-position: 0 0;} to {background-position: 200% 0;}}
+@keyframes kp-beat {from {background-position-x: 0;} to {background-position-x: -320px;}}
+.stApp::before {content: ""; position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1000001; pointer-events: none;
+  background: linear-gradient(90deg, #34d399, #f5c451, #34d399, #f5c451); background-size: 200% 100%; animation: kp-flow 9s linear infinite;}
+:focus-visible {outline: 2px solid var(--kp-gold) !important; outline-offset: 2px;}
+[data-testid="stCaptionContainer"] {color: #b4d1c0 !important;}
+
+/* the "pulse": a faint heartbeat line that drifts along the bottom of the hero and the AI header */
+.kp-hero::before, .kp-ai::before {content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 64px; pointer-events: none; opacity: .30;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='80' viewBox='0 0 320 80'%3E%3Cpath d='M0 42H58L68 42L78 14L90 66L101 30L109 42H200L210 42L219 22L229 58L237 42H320' fill='none' stroke='%23f5c451' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") repeat-x 0 100% / 320px 64px;
+  animation: kp-beat 9s linear infinite;}
+.kp-ai::before {height: 28px; background-size: 112px 28px; opacity: .26; animation-name: kp-beat-s;}
+@keyframes kp-beat-s {from {background-position-x: 0;} to {background-position-x: -112px;}}
+.kp-ai > * {position: relative; z-index: 1;}
+
+.kp-scene, .kp-ai, .kp-footer {animation: kp-rise .55s cubic-bezier(.2,.7,.2,1) both;}
+[data-testid="stMetric"] {transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; box-shadow: var(--kp-shadow), inset 0 2px 0 rgba(245,196,81,.55);}
+[data-testid="stMetric"]:hover {transform: translateY(-3px); border-color: rgba(245,196,81,.55);}
+[data-testid="stMetric"] div, [data-testid="stMetric"] {overflow: visible !important; text-overflow: clip !important;}
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] div {white-space: normal !important; overflow-wrap: anywhere; line-height: 1.2;}
+
+/* section headings: icon in a small glass chip */
+.kp-sec {gap: .75rem !important;}
+.kp-sec-ic {display: inline-flex; flex: none; width: 2.2rem; height: 2.2rem; align-items: center; justify-content: center; font-size: 1.15rem; border-radius: 12px;
+  background: linear-gradient(145deg, rgba(52,211,153,.22), rgba(245,196,81,.12)); border: 1px solid var(--kp-line); box-shadow: 0 4px 12px rgba(0,0,0,.3);}
+.kp-sec span:last-child {font-weight: 800; letter-spacing: -.01em; color: #f7fbf8;}
+[data-testid="stPageLink"] a {background: linear-gradient(150deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); border-radius: 999px; padding: .35rem 1rem;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;}
+[data-testid="stPageLink"] a:hover {transform: translateX(4px); border-color: rgba(245,196,81,.6); box-shadow: 0 8px 22px rgba(0,0,0,.35);}
+[data-testid="stSidebarNavLink"] {border-radius: 12px;}
+
 /* ---- footer ---- */
 .kp-footer {position: relative; margin: 2.4rem 0 0; padding: 1.6rem 1rem 1.1rem; text-align: center; border-top: 1px solid var(--kp-line); color: #b9d8c6; font-size: .86rem;}
 .kp-footer-crops {font-size: 1.7rem; letter-spacing: .5rem;} .kp-footer b {color: var(--kp-gold);}
@@ -161,7 +193,7 @@ h2, h3 {color: #eafaf0;}
   [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {margin-left: 0;}
 }
 @media (prefers-reduced-motion: reduce) {
-  .kp-hero-crops span, .kp-scene-crops span, .kp-ai-crops span, .kp-orb i, .kp-orb b, .kp-logo, .kp-scene-badge, .kp-ticker-in, .kp-kpi::after,
+  .kp-hero::before, .kp-ai::before, .stApp::before, .kp-scene, .kp-ai, .kp-footer, .kp-hero-crops span, .kp-scene-crops span, .kp-ai-crops span, .kp-orb i, .kp-orb b, .kp-logo, .kp-scene-badge, .kp-ticker-in, .kp-kpi::after,
   .kp-ai-status::before {animation: none !important;}
 }
 </style>

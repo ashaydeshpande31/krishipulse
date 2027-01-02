@@ -18,8 +18,8 @@ LANGS = ["English", "मराठी"]
 MR = "मराठी"
 
 # Chart palette shared by every page (readable on dark and light backgrounds).
-GREEN, AMBER, BLUE = "#2fa866", "#f9a825", "#4f8fd6"
-PALETTE = [GREEN, AMBER, BLUE, "#e5735f", "#9575cd", "#26a69a"]
+GREEN, AMBER, BLUE = "#34d399", "#f5c451", "#5aa9ff"
+PALETTE = [GREEN, AMBER, BLUE, "#ff8a72", "#b39ddb", "#4dd0c4"]
 
 CSS = """
 <style>
@@ -248,7 +248,7 @@ def hero(name: str, promise: str, kpis, chips_html: str = "", icon: str = ""):
 
 def section_header(en: str, mr: str, icon: str = "", sub_en: str = "", sub_mr: str = ""):
     """Section heading (h3) with a green underline; optional icon and one-line subtitle."""
-    ic = f'<span aria-hidden="true">{html.escape(icon)}</span>' if icon else ""
+    ic = f'<span class="kp-sec-ic" aria-hidden="true">{html.escape(icon)}</span>' if icon else ""
     sub = L(sub_en, sub_mr)
     _md(f'<h3 class="kp-sec">{ic}<span>{html.escape(L(en, mr))}</span></h3>'
         + (f'<p class="kp-sec-sub">{html.escape(sub)}</p>' if sub else ""))

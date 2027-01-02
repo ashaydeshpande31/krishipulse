@@ -172,7 +172,7 @@ def _inr(value) -> str:
 
 
 def _history_chart(hist: pd.DataFrame, t: dict):
-    return alt.Chart(hist).mark_line(color="#2e7d32").encode(
+    return alt.Chart(hist).mark_line(color="#34d399").encode(
         x=alt.X("date:T", title=None),
         y=alt.Y("modal_price:Q", title=t["price"], scale=alt.Scale(zero=False)))
 
@@ -187,6 +187,11 @@ t = TEXT[lang]
 horizons = available_horizons(advisories, status)
 horizon = st.sidebar.radio(t["horizon"], horizons, format_func=lambda h: t["days"].format(h=h))
 st.title(f"🌾 {t['title']}")
+try:  # decorative crop strip; skipped when this page runs on its own without kplib
+    from kplib import premium
+    st.markdown(premium.scene("📈"), unsafe_allow_html=True)
+except Exception:
+    pass
 st.caption(t["sub"])
 
 pairs = status[status["horizon"] == horizon]
