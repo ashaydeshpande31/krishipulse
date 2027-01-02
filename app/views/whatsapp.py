@@ -63,6 +63,10 @@ if source == "sim":
     st.info(L("SIMULATION: scripted farmers, a mock Meta API and a small allowance of 6 messages. "
               "No real WhatsApp message is sent. The prices come from the app's data (demo data is synthetic).",
               "सिम्युलेशन: ठरवलेले शेतकरी, नकली मेटा API आणि 6 मेसेजची छोटी मर्यादा. प्रत्यक्ष व्हॉट्सअ‍ॅप मेसेज पाठवला जात नाही."))
+    st.caption(L("Want the real thing? A hosted app cannot hold a WhatsApp link, so the live assistant runs on your own "
+                 "computer: download the repository and run `python scripts/run_whatsapp.py --app` (steps are in the README).",
+                 "प्रत्यक्ष व्हॉट्सअ‍ॅप तुमच्या स्वतःच्या संगणकावर चालते: रिपॉझिटरी डाउनलोड करा आणि "
+                 "`python scripts/run_whatsapp.py --app` चालवा (पायऱ्या README मध्ये)."))
     if not real_exists:
         st.caption(L("No real message store was found here, so only the simulation can be shown.",
                      "येथे प्रत्यक्ष संदेश साठा सापडला नाही, म्हणून फक्त सिम्युलेशन दाखवले आहे."))

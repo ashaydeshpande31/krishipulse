@@ -1,0 +1,8 @@
+# Everything the local WhatsApp assistant needs (python scripts/run_whatsapp.py installs these by itself if missing).
+# The bridge also needs Node.js 18+ (https://nodejs.org); the launcher runs `npm install` for it on the first run.
+fastapi
+uvicorn
+requests
+pandas
+numpy
+matplotlib

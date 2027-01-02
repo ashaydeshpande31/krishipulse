@@ -199,3 +199,19 @@ Health check: Streamlit's built-in `/_stcore/health`. There is no separate REST 
 
 ### WhatsApp Assistant (built and tested with a mocked API)
 Farmers can ask price, forecast and sell-or-wait questions in English or Marathi. A free-allowance guardian stops all sending at the limit, queues messages, and answers them after recovery. It can link a spare number by QR scan (no Meta API key; unofficial WhatsApp Web, so the number can be banned) or use Meta's official API. It is **not connected to a live WhatsApp number** in the demo; sending is off by default. Try the simulation on the "WhatsApp Assistant" page. Details and limits: [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md).
+
+#### Run the real WhatsApp assistant on your own computer (2 commands)
+The online Databricks demo only shows the **simulation** (a hosted app cannot hold a WhatsApp link). To try it for real, download this repository (green **Code** button, **Download ZIP**, unzip it) or `git clone` it, then open a terminal in that folder. You need Python 3.10+ and [Node.js 18+](https://nodejs.org).
+
+```bash
+python -m pip install -r requirements-whatsapp.txt     # command 1: Python packages
+python scripts/run_whatsapp.py --app                   # command 2: API + WhatsApp bridge + the app
+```
+
+The second command starts everything, makes random secrets for that run (nothing is stored in the repo), installs the bridge on the first run (`npm install`, about 150 MB) and opens **http://127.0.0.1:3001**. Scan the QR there with a **spare** WhatsApp number (WhatsApp > Linked devices), approve your own number on the page, and send it `cotton price akola`, `cotton price chart akola` (a picture), `cotton pdf` (a PDF) or `full report cotton akola`. The Streamlit app is at http://localhost:8501. Press Ctrl+C to stop.
+
+- Everything listens on `127.0.0.1` only. No WhatsApp Business account or Meta key is needed.
+- **Unofficial:** the QR link automates WhatsApp Web, which WhatsApp's terms do not allow, so the number can be banned. Use a spare number and keep the approvals on.
+- The prices are synthetic demo data and every reply says so. Photo/PDF reading and open farming questions need an optional `GEMINI_API_KEY` (see [docs/WHATSAPP_MEDIA.md](docs/WHATSAPP_MEDIA.md)); prices, charts and PDFs do not.
+- More: [docs/WHATSAPP_REPORTS.md](docs/WHATSAPP_REPORTS.md).
+
