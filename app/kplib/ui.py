@@ -271,17 +271,24 @@ def section_header(en: str, mr: str, icon: str = "", sub_en: str = "", sub_mr: s
         + (f'<p class="kp-sec-sub">{html.escape(sub)}</p>' if sub else ""))
 
 
+import itertools
+_CHART_IDS = itertools.count()
+
+
 def chart(c, description: str = ""):
     """Show an Altair chart with the shared palette and readable labels; description is read by screen readers."""
     if description:
         c = c.properties(description=description)
-    c = (c.configure_axis(labelFontSize=12, titleFontSize=12, gridOpacity=0.18, domainOpacity=0.45, tickOpacity=0.45)
+    c = c.properties(padding={"left": 8, "right": 14, "top": 10, "bottom": 8})
+    c = (c.configure(background="transparent")
+          .configure_axis(labelFontSize=12, titleFontSize=12, gridOpacity=0.18, domainOpacity=0.45, tickOpacity=0.45)
           .configure_axisX(labelAngle=0, labelLimit=140)
           .configure_legend(orient="bottom", title=None, labelFontSize=12, columns=3, labelLimit=220, symbolType="stroke")
-          .configure_bar(discreteBandSize=72)
+          .configure_scale(bandPaddingInner=0.38, bandPaddingOuter=0.2)
           .configure_view(stroke=None)
           .configure_range(category=PALETTE))
-    st.altair_chart(c, width="stretch")
+    with st.container(border=True, key=f"kp-chartbox-{next(_CHART_IDS)}"):
+        st.altair_chart(c, width="stretch")
 
 
 # ---------------------------------------------------------------- guided tour

@@ -89,13 +89,13 @@ if not plot.empty:
     g1, g2 = st.columns(2)
     with g1:
         st.markdown("**" + L("Price comparison (₹/quintal)", "भाव तुलना (₹/क्विंटल)") + "**")
-        rng = alt.Chart(plot).mark_rule(color="#888", size=3).encode(x=alt.X("mandi:N", sort="-y", title=None), y=alt.Y("min_price:Q", scale=alt.Scale(zero=False), title="₹"), y2="max_price:Q")
+        rng = alt.Chart(plot).mark_rule(color="#888", size=3).encode(x=alt.X("mandi:N", sort="-y", title=None), y=alt.Y("min_price:Q", scale=alt.Scale(zero=False), title="₹ / quintal"), y2="max_price:Q")
         pt = alt.Chart(plot).mark_point(color=ui.GREEN, size=110, filled=True).encode(x=alt.X("mandi:N", sort="-y"), y="modal_price:Q", tooltip=["mandi", "min_price", "modal_price", "max_price"])
         ui.chart((rng + pt).properties(height=260), L("Min to max price range and modal price for each mandi.", "प्रत्येक बाजारासाठी किमान ते कमाल भाव श्रेणी व सर्वसाधारण भाव."))
         st.caption(L("Grey line = min to max; green dot = modal price.", "राखाडी रेषा = किमान ते कमाल; हिरवा ठिपका = सर्वसाधारण भाव."))
     with g2:
         st.markdown("**" + L("Estimated net realization (₹)", "अंदाजे निव्वळ मिळकत (₹)") + "**")
-        bar = alt.Chart(plot).mark_bar(color=ui.AMBER, cornerRadiusTopLeft=5, cornerRadiusTopRight=5).encode(x=alt.X("mandi:N", sort="-y", title=None), y=alt.Y("net_known:Q", scale=alt.Scale(zero=False), title="₹"),
+        bar = alt.Chart(plot).mark_bar(color=ui.AMBER, cornerRadiusTopLeft=5, cornerRadiusTopRight=5).encode(x=alt.X("mandi:N", sort="-y", title=None), y=alt.Y("net_known:Q", scale=alt.Scale(zero=False), title="₹ net"),
                                                                                                                 tooltip=["mandi", "net_known"])
         ui.chart(bar.properties(height=260), L("Estimated net realization for each mandi.", "प्रत्येक बाजारासाठी अंदाजे निव्वळ मिळकत."))
 

@@ -113,7 +113,7 @@ if q.empty:
     ui.empty_state("No comparison available.", "तुलना उपलब्ध नाही.")
 else:
     q = q.assign(mandi=q["market"].map(ui.mandi_name))
-    ui.chart(alt.Chart(q).mark_bar(color=ui.GREEN, cornerRadiusTopLeft=5, cornerRadiusTopRight=5).encode(x=alt.X("mandi:N", sort="-y", title=None), y=alt.Y("modal_price:Q", scale=alt.Scale(zero=False), title="₹"),
+    ui.chart(alt.Chart(q).mark_bar(color=ui.GREEN, cornerRadiusTopLeft=5, cornerRadiusTopRight=5).encode(x=alt.X("mandi:N", sort="-y", title=None), y=alt.Y("modal_price:Q", scale=alt.Scale(zero=False), title="₹ / "+L("quintal","क्विंटल")),
                                                                                                            tooltip=["mandi", "modal_price"]).properties(height=280, title=ui.crop_name(c0)),
              L("Bar chart of the latest modal price in each preferred mandi.", "प्रत्येक पसंतीच्या बाजारातील ताज्या सर्वसाधारण भावाचा स्तंभ आलेख."))
 

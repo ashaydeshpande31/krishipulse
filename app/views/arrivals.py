@@ -65,7 +65,7 @@ j = pd.concat([A.weekly_arrivals(arr, crop, market).rename("arrivals"), pw], axi
 if len(j):
     base = alt.Chart(j).encode(x=alt.X("date:T", title=None))
     ui.chart(alt.layer(base.mark_bar(color=ui.BLUE, opacity=.6).encode(y=alt.Y("arrivals:Q", title=L("arrivals (qtl)", "आवक (क्विं.)"))),
-                       base.mark_line(color=ui.AMBER, strokeWidth=2.5).encode(y=alt.Y("price:Q", title="₹", scale=alt.Scale(zero=False)))).resolve_scale(y="independent").properties(height=280),
+                       base.mark_line(color=ui.AMBER, strokeWidth=2.5).encode(y=alt.Y("price:Q", title="₹ / quintal", scale=alt.Scale(zero=False)))).resolve_scale(y="independent").properties(height=280),
              L("Weekly arrivals as bars and weekly average price as a line.", "साप्ताहिक आवक स्तंभांनी व साप्ताहिक सरासरी भाव रेषेने दर्शवला आहे."))
 r = A.price_vs_arrival(arr, b.prices, crop, market)
 if r["status"] == "ok":

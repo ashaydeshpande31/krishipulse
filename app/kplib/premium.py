@@ -219,6 +219,16 @@ h2, h3 {color: #eafaf0;}
   [data-testid="stHorizontalBlock"]:has([data-testid="stVegaLiteChart"], [data-testid="stArrowVegaLiteChart"]) > [data-testid="stColumn"] {min-width: 100% !important; flex: 1 1 100% !important;}
 }
 
+/* chart boxes: every chart sits in a bordered rounded square card */
+[class*="st-key-kp-chartbox"] {border: 1px solid var(--kp-line) !important; border-radius: 16px !important; padding: .9rem .9rem .5rem !important;
+  background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); box-shadow: var(--kp-shadow); margin-bottom: .6rem;}
+[class*="st-key-kp-chartbox"] [data-testid="stVegaLiteChart"], [class*="st-key-kp-chartbox"] [data-testid="stArrowVegaLiteChart"] {margin-bottom: 0;}
+[class*="st-key-kp-chartbox"]:hover, [class*="st-key-kp-summarybox"]:hover {transform: none;}
+[class*="st-key-kp-summarybox"] {border-radius: 16px !important; padding: .6rem 1rem;}
+/* fewer symbols: section headings are text only, with the gradient underline */
+.kp-sec-ic {display: none !important;}
+.kp-sec {gap: 0 !important;}
+
 /* ---- footer ---- */
 .kp-footer {position: relative; margin: 2.4rem 0 0; padding: 1.6rem 1rem 1.1rem; text-align: center; border-top: 1px solid var(--kp-line); color: #b9d8c6; font-size: .86rem;}
 .kp-footer-crops {font-size: 1.7rem; letter-spacing: .5rem;} .kp-footer b {color: var(--kp-gold);}

@@ -76,7 +76,7 @@ ok = df[df["status"] == "ok"].copy()
 ok["scenario"] = ok["key"].map(label)
 xs = alt.X("scenario:N", sort=list(ok["scenario"]), title=None, axis=alt.Axis(labelAngle=-20, labelLimit=160))
 layers = alt.Chart(ok).mark_point(color=ui.AMBER, size=140, filled=True).encode(
-    x=xs, y=alt.Y("net_known:Q", scale=alt.Scale(zero=False), title="₹"), tooltip=["scenario", "net_known"])
+    x=xs, y=alt.Y("net_known:Q", scale=alt.Scale(zero=False), title="₹ net"), tooltip=["scenario", "net_known"])
 rng = ok.dropna(subset=["net_low"])
 rng = rng[rng["key"] != "today"]
 if len(rng):

@@ -53,5 +53,6 @@ if any(r["kind"] == "arrival" for r in rules) and not b.arrivals is not None:
 ui.section_header("Daily market summary", "दैनिक बाजार सारांश", "📰")
 en, mr = AL.daily_summary(b.advisories, p.get("crops") or None, p.get("mandis") or None)
 txt = mr if ui.lang() == ui.MR else en
-st.text(txt)
+with st.container(border=True, key="kp-summarybox"):
+    st.text(txt)
 st.download_button(L("Download summary (TXT)", "सारांश डाउनलोड (TXT)"), txt.encode("utf-8"), file_name="krishipulse_daily_summary.txt")
