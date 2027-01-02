@@ -236,12 +236,18 @@ h2, h3 {color: #eafaf0;}
 </style>
 """
 
+_TICKER_MR = ("बाजारभाव", "७ दिवसांचा अंदाज", "निव्वळ मिळकतीची तुलना", "English + मराठी", "डेटाबद्दल प्रामाणिक", "विदर्भातील शेतकऱ्यांसाठी")
 _TICKER = ("Mandi prices", "7-day estimates", "Net-money comparison", "English + मराठी", "Honest about data", "Built for Vidarbha farmers")
 
 
 def scene(icon: str = "🌾", label: str = "") -> str:
     """A decorative strip of fields, sun and swaying crops. `icon` is the page's own icon."""
-    ticker = "".join(f"{html.escape(t)}<i>✦</i>" for t in _TICKER) * 2
+    try:
+        from kplib.ui import lang, MR
+        words = _TICKER_MR if lang() == MR else _TICKER
+    except Exception:
+        words = _TICKER
+    ticker = "".join(f"{html.escape(t)}<i>✦</i>" for t in words) * 2
     crops = "".join(f"<span>{c}</span>" for c in CROPS)
     return (
         '<div class="kp-scene" aria-hidden="true">'

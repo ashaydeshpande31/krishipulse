@@ -1,18 +1,29 @@
 # How IBM Bob was used
 
-> Fill this in as you work. For each row, save the screenshot in `docs/screenshots/` and replace the placeholders. Judges look for *active* use of Bob, so be specific about what Bob did and what you changed or rejected.
+This page says plainly what IBM Bob did and what was built with another AI assistant (Claude), so reviewers can check the claim against the git history.
 
-| # | Stage | Bob mode / feature | Prompt (short) | What Bob produced | What I changed | Screenshot |
+## Summary
+
+| Area | Built by | Evidence |
+|---|---|---|
+| WhatsApp foundation: webhook, message store, free-allowance guardian, sender, speech-to-text hook, `docs/WHATSAPP_PLAN.md`, 95 mocked tests | **IBM Bob** | commit `de4257f` |
+| App UI polish, first pass: design system in `app/kplib/ui.py`, dashboard hero, guided tour, mobile stacking, accessibility | **IBM Bob** (Agent mode) | commit `86a1fab` |
+| Project setup, `AGENTS.md`, notebooks, forecasting core and Databricks pieces | see the table below | add Bob screenshots |
+| Finance, scenario, weather, arrivals, profile, assistant and alerts modules (P4 to P10) and their tests | **Claude** | `docs/CLAUDE_BUILD_LOG.md` |
+| WhatsApp question answering, recovery, admin page, QR bridge, photo/PDF reading, chart and PDF replies, local launcher | **Claude** | `docs/WHATSAPP_*.md`, git history |
+| Premium UI layer (`app/kplib/premium.py`), top bar, logo, UI consistency audit | **Claude** | git history |
+
+Nothing built by Claude is described as Bob's work anywhere in this repository or in the submission form.
+
+## Bob sessions (fill one row per session, with a screenshot in `docs/screenshots/`)
+
+| # | Stage | Bob mode / feature | Prompt (short) | What Bob produced | What I changed or rejected | Screenshot |
 |---|---|---|---|---|---|---|
-| 1 | Project context | `/init`, AGENTS.md | | | | `screenshots/01-init.png` |
-| 2 | Planning | Plan mode | | | | `screenshots/02-plan.png` |
-| 3 | Core logic | Code mode | | | | `screenshots/03-core.png` |
-| 4 | Notebooks | Code mode + approvals | | | | `screenshots/04-notebooks.png` |
-| 5 | Streamlit app | Code mode | | | | `screenshots/05-app.png` |
-| 6 | Tests | Code mode | | | | `screenshots/06-tests.png` |
-| 7 | Bug fix / review | Debug / Ask | | | | `screenshots/07-review.png` |
-| 8 | README + docs | Code mode | | | | `screenshots/08-docs.png` |
-| 9 | Usage dashboard | Bobalytics | | | | `screenshots/09-usage.png` |
+| 1 | WhatsApp foundation | Agent / Code mode | | Webhook, store, guardian, sender, plan doc, 95 tests (`de4257f`) | | `screenshots/bob-01-whatsapp.png` |
+| 2 | UI polish: plan | Plan mode | | Page-by-page list of what must stay | | `screenshots/bob-02-ui-plan.png` |
+| 3 | UI polish: code | Agent mode | | Design system, hero, guided tour, mobile and accessibility fixes (`86a1fab`) | | `screenshots/bob-03-ui-code.png` |
+| 4 | UI polish: review | Agent mode | | Ran smoke tests in English and Marathi, checked headless screenshots | | `screenshots/bob-04-ui-review.png` |
+| 5 | Other Bob sessions (init, notebooks, tests, docs, Bobalytics) | add rows | | | | |
 
 ## Honest notes
 - What worked well with Bob:
@@ -22,18 +33,10 @@
 - [ ] Catalog Explorer: tables `prices_clean`, `forecasts`, `model_scores`, `forecast_facts`, `advisories`
 - [ ] Notebook runs 01 to 03 with outputs visible
 - [ ] MLflow experiment with nested runs and MAPE metrics
-- [ ] Foundation Model endpoint used in notebook 03 (or note that the template fallback ran)
-- [ ] Databricks App running, with the URL in the README
+- [ ] Foundation Model endpoint used in notebook 03 (or a note that the template fallback ran; the bundled demo summaries come from the rule-based template)
+- [ ] Databricks App running, with the URL in the submission
 
-## WhatsApp assistant: who did what (honest split)
-- **IBM Bob:** the foundation (webhook, store, free allowance guardian, sender, STT hook, `docs/WHATSAPP_PLAN.md`) and 95 mocked tests. Commit `de4257f`. Add your Bob screenshots for these two sessions to the table above.
-- **Claude (not Bob):** question answering, recovery, alerts, admin page, FastAPI service, simulation, their tests and `docs/WHATSAPP_SETUP.md`.
-
-## UI polish
-IBM Bob (Agent mode) did this in three passes. Add your Bob screenshots for each pass under `docs/screenshots/`.
-- **Plan:** read `app/main.py`, all 10 `app/views/*.py`, `app/app.py` and `tests/test_app_smoke.py`, then listed every page and what had to stay (nothing removed, renamed or moved; no logic changes outside the UI files).
-- **Code:** one design system in `app/kplib/ui.py` (CSS injected once from `main.py`, `card()`, `kpi()`/`kpi_row()`, `chip()`, `section_header()`, `chart()`); Dashboard hero with CSS-only count-up KPIs, "Today's best action", "Start guided demo" tour (7 steps, `st.page_link`), "Under the hood" section; section headers, chips, spinners and one chart palette on the other pages; language switch moved to the top of the sidebar; mobile stacking, 44px+ tap targets, keyboard focus outlines, chart descriptions for screen readers; `app/.streamlit/config.toml` (green primary colour).
-- **Review:** ran the AppTest smoke tests in English and Marathi after the page edits, drove the guided tour with AppTest, and looked at headless-Chrome screenshots (light, dark, 390px mobile, Marathi). Fixed what the screenshots showed (hero hidden under the top bar, vertical chart labels).
-- **Limits (honest notes):** "Under the hood" lists only what is in the repo; the bundled demo summaries come from the rule-based template, not the Foundation Model, and the page says so. `app/app.py` (Price Forecast) was not edited; it gets the new CSS and sidebar only. No web font is loaded (works offline on Databricks); Streamlit's bundled font is used with a system fallback stack for Devanagari.
-
-- **Claude (not Bob):** the QR bridge mode (whatsapp-bridge/, BridgeClient, daily cap) that replaces the Meta API key.
+## Limits
+- The hosted Databricks App shows the WhatsApp **simulation** only; real WhatsApp runs locally (see README).
+- The demo data is synthetic. No real mandi price is claimed.
+- The WhatsApp QR mode is unofficial and can get a number banned; use a spare number.

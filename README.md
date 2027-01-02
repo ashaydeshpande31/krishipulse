@@ -1,9 +1,42 @@
 # 🌾 KrishiPulse
 
-**Mandi price forecasts and sell/wait suggestions for farmers in the Amravati region, in English and Marathi.**
-Built on Databricks for the Databricks User Group Amravati *Open Source Challenge*, developed with **IBM Bob**.
+**Mandi price forecasts, net-money comparison and a WhatsApp assistant for farmers in the Amravati region, in English and Marathi.**
+Built on **Databricks** and developed with **IBM Bob** for the Databricks User Group Amravati *Open Source Challenge*.
 
-![license](https://img.shields.io/badge/license-MIT-green)
+![license](https://img.shields.io/badge/license-MIT-green) ![tests](https://img.shields.io/badge/tests-410%20passing-brightgreen) ![data](https://img.shields.io/badge/demo%20data-synthetic%20%26%20labelled-yellow)
+
+![KrishiPulse dashboard](docs/screenshots/kp-dashboard.png)
+
+## At a glance (for reviewers)
+
+| Challenge requirement | Where to look |
+|---|---|
+| **Databricks technology** | Unity Catalog Delta tables, MLflow (nested runs per crop × mandi), Foundation Model API, SQL warehouse and a **Databricks App** (`app/app.yaml`). Details in [How it works](#how-it-works). |
+| **IBM Bob used actively** | [`docs/BOB_USAGE.md`](docs/BOB_USAGE.md) says exactly what Bob built and what was built with other tools, with screenshots. |
+| **Setup instructions** | [Quick start](#quick-start-local-no-databricks-needed) (a few commands) and [Run on Databricks](#run-on-databricks-free-edition). |
+| **Working demo** | Live Databricks App (link in the submission) or run locally with `python -m streamlit run app/main.py`. |
+| **MIT licence, public repo** | [`LICENSE`](LICENSE). |
+
+**What it does:** 11 pages: dashboard, mandi prices, 7/14-day price forecast with an uncertainty band, mandi profit navigator (unknown costs stay *unknown*, never zero), sell-decision simulator, weather, arrivals, farmer profile, AI assistant, alerts, and a WhatsApp assistant.
+
+**Honest by design:** the bundled prices are **synthetic and labelled as such** on every page. Forecasts are estimates, never guarantees, and the app shows how the model compares with a naive baseline.
+
+| Price forecast | Mandi profit navigator (Marathi) | Phone |
+|---|---|---|
+| ![forecast](docs/screenshots/kp-forecast.png) | ![navigator in Marathi](docs/screenshots/kp-navigator-marathi.png) | ![phone](docs/screenshots/kp-mobile-simulator.png) |
+
+### WhatsApp assistant (runs on your own computer)
+A farmer asks on WhatsApp ("cotton price Akola", "chart", "pdf report") and gets the latest price, a 7-day estimate, a price **chart image**, or a one-page **PDF report**, in English or Marathi. A Databricks App cannot hold a WhatsApp link, so the hosted demo shows a **simulation**; the real thing runs locally with 2 commands:
+
+```
+python -m pip install -r requirements-whatsapp.txt
+python scripts/run_whatsapp.py --app
+```
+
+Then open http://127.0.0.1:3001 and scan the QR with a **spare** WhatsApp number. Full steps: [Run the real WhatsApp assistant on your own computer](#run-the-real-whatsapp-assistant-on-your-own-computer-2-commands) and [`docs/WHATSAPP_SETUP.md`](docs/WHATSAPP_SETUP.md).
+It was tested with a mocked Meta API and tried through an unofficial QR link; it is **not** an official WhatsApp Business deployment. The QR mode uses WhatsApp Web automation, which WhatsApp's terms do not allow, so use a spare number, keep approvals on, and never message people who did not write first.
+
+![sample WhatsApp chart](docs/screenshots/whatsapp-chart-sample.png)
 
 ## Why
 Cotton, soybean and tur farmers around Amravati sell into volatile mandi markets, usually with only today's price to go on. KrishiPulse shows recent trends, a 7- or 14-day forecast with an uncertainty band, and a plain-language suggestion (**wait / hold / sell soon**) in English or Marathi, and compares nearby mandis.
@@ -70,7 +103,7 @@ pip install -r requirements-dev.txt
 python scripts/generate_sample_data.py      # synthetic Amravati-region prices
 python scripts/build_demo_assets.py         # creates app/demo_*.csv
 python -m pytest -q tests                   # core, tracking and headless-app tests
-cd app && streamlit run app.py
+cd app && streamlit run main.py           # full 11-page app
 ```
 
 Optional: `python scripts/evaluate_models.py` regenerates `docs/MODEL_EVALUATION.md`; `python scripts/run_forecast_local.py` runs forecasts with MLflow tracking (`pip install mlflow` for the local MLflow backend).
@@ -104,7 +137,7 @@ MIT, see [LICENSE](LICENSE).
 <!-- KP-FEATURES:START -->
 ## New in this version: decision tools for farmers
 
-KrishiPulse is now a 10-page Streamlit app (English and Marathi, works on a phone screen).
+KrishiPulse is now an 11-page Streamlit app (English and Marathi, works on a phone screen).
 Start it with `cd app && streamlit run main.py`.
 
 > **Honest note on data:** the bundled demo data is **synthetic**. Every page shows a yellow banner saying so.
