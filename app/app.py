@@ -167,6 +167,15 @@ def load_data():
             _optional_csv("demo_status.csv"), "Demo data (bundled CSV, synthetic)")
 
 
+def _show_chart(c):
+    """Draw a chart inside the shared bordered box (plain chart when this page runs without kplib)."""
+    try:
+        from kplib import ui as _u
+        _u.chart(c)
+    except ImportError:
+        st.altair_chart(c, width="stretch")
+
+
 def _inr(value) -> str:
     return "–" if pd.isna(value) else f"₹{value:,.0f}"
 
@@ -222,7 +231,7 @@ if not can_forecast:
     if hist.empty:
         st.info(t["no_history"])
     else:
-        st.altair_chart(_history_chart(hist, t).properties(height=320), width="stretch")
+        _show_chart(_history_chart(hist, t).properties(height=320))
         st.caption(t["chart_note"].split(".")[0] + ".")
     st.caption(f"{t['disc']}  ·  Data: {source}")
     st.stop()
@@ -250,7 +259,7 @@ fc = for_pair(forecasts, crop, mandi, horizon)
 base = _history_chart(hist, t)
 band = alt.Chart(fc).mark_area(opacity=0.2, color="#f9a825").encode(x="date:T", y="lower:Q", y2="upper:Q")
 line = alt.Chart(fc).mark_line(color="#f9a825", strokeDash=[5, 4]).encode(x="date:T", y="yhat:Q")
-st.altair_chart((base + band + line).properties(height=320), width="stretch")
+_show_chart((base + band + line).properties(height=320))
 st.caption(f"{t['chart_note']} {t['band_note']}")
 
 st.download_button(t["download"], export_csv(fc), file_name=export_filename(crop, mandi, horizon),

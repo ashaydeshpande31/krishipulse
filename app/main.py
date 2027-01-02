@@ -8,12 +8,10 @@ from kplib import ui
 
 st.set_page_config(page_title="KrishiPulse", page_icon="🌾", layout="wide")
 ui.inject_css()
-# Top bar (top-left of the page): language switch, plus page controls such as the forecast period.
-ui.TOPBAR = st.container(horizontal=True, vertical_alignment="center", key="kp-topbar")
-with ui.TOPBAR:
-    lang = st.radio("Language / भाषा", ui.LANGS, key="kp_lang", horizontal=True)
-# Brand block at the top of the sidebar, directly above the page list.
+# Sidebar: logo block first, then the language switch in a bordered box, then the page list (CSS orders them).
 st.sidebar.markdown(ui.brand_html(), unsafe_allow_html=True)
+with st.sidebar.container(border=True, key="kp-langbox"):
+    lang = st.radio("Language / भाषा", ui.LANGS, key="kp_lang", horizontal=True)
 
 NAV = [("views/dashboard.py", "dashboard", "Dashboard", "डॅशबोर्ड", "🏠"),
        ("views/prices.py", "prices", "Mandi Prices", "बाजारभाव", "💹"),
@@ -29,6 +27,8 @@ NAV = [("views/dashboard.py", "dashboard", "Dashboard", "डॅशबोर्�
 pages = [st.Page(path, title=(mr if lang == ui.MR else en), icon=icon, url_path=url, default=(url == "dashboard"))
          for path, url, en, mr, icon in NAV]
 nav = st.navigation(pages)
+# Page controls (forecast period) go in a slim top bar, only on the page that has them.
+ui.TOPBAR = st.container(horizontal=True, vertical_alignment="center", key="kp-topbar") if nav.url_path == "forecast" else None
 ui.tour_sidebar_hint()
 nav.run()
 ui.footer()

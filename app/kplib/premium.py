@@ -65,7 +65,7 @@ h2, h3 {color: #eafaf0;}
 .kp-tagline {margin-top: .25rem; white-space: nowrap; font-size: .66rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--kp-gold);}
 .kp-logo {width: 2.9rem; height: 2.9rem; flex: none;}
 [data-testid="stSidebarUserContent"] {padding-bottom: 0 !important;} [data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"] {gap: 0;}
-[data-testid="stSidebarNav"] {margin-top: -.6rem;} [data-testid="stSidebarNav"] ul {padding-top: 0;}
+[data-testid="stSidebarNav"] {margin-top: .2rem;} [data-testid="stSidebarNav"] ul {padding-top: 0;}
 
 /* ---- top bar: language + page controls ---- */
 .st-key-kp-topbar {gap: .4rem 1.6rem !important; flex-wrap: wrap; align-items: center; width: fit-content; max-width: 100%; padding: .4rem 1rem;
@@ -76,6 +76,13 @@ h2, h3 {color: #eafaf0;}
 .st-key-kp-topbar [data-testid="stRadio"] label p {font-size: .82rem; font-weight: 700; color: #b4d1c0;}
 .st-key-kp-topbar [role="radiogroup"] {gap: 1rem;}
 .st-key-kp-topbar [data-testid="stElementContainer"] {width: auto;}
+
+/* language box in the sidebar, between the logo and the page list */
+.st-key-kp-langbox {border: 1px solid var(--kp-line) !important; border-radius: 14px !important; padding: .55rem .8rem .35rem !important; margin: 0 0 .9rem;
+  background: linear-gradient(150deg, rgba(255,255,255,.07), rgba(255,255,255,.02));}
+.st-key-kp-langbox:hover {transform: none;}
+.st-key-kp-langbox [data-testid="stRadio"] label p {font-size: .8rem; font-weight: 700; color: #b4d1c0;}
+.st-key-kp-langbox [role="radiogroup"] {gap: 1.2rem;}
 
 /* ---- glass cards ---- */
 .kp-card, [class*="st-key-kp-card"], [data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]) {
