@@ -122,3 +122,16 @@ test('photos and PDFs: kept when supported and small, otherwise skipped with a r
   assert.equal(ok.filename, 'rates.pdf');
   assert.equal(ok.data, b64(100));
 });
+
+test('outgoing pictures and PDFs: only PNG, JPEG or PDF, base64, small, with a safe file name', () => {
+  const { checkOutMedia } = require('../lib');
+  const b64 = (n) => Buffer.alloc(n, 1).toString('base64');
+  assert.equal(checkOutMedia(null).ok, false);
+  assert.match(checkOutMedia({ mime: 'text/html', data: b64(10) }).error, /PNG, JPEG or PDF/);
+  assert.match(checkOutMedia({ mime: 'image/png', data: 'not base64!!' }).error, /base64/);
+  assert.match(checkOutMedia({ mime: 'image/png', data: b64(5000) }, 1000).error, /too big/);
+  const ok = checkOutMedia({ mime: 'application/pdf', data: b64(100), filename: '../../evil name.pdf' });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.media.filename, '.._.._evil_name.pdf');
+  assert.equal(checkOutMedia({ mime: 'image/png', data: b64(10), filename: 'chart' }).media.filename, 'krishipulse.png');
+});

@@ -3,18 +3,19 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
-const { tokenOk } = require('./lib');
+const { tokenOk, checkOutMedia } = require('./lib');
 
 const LOCAL_HOST = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
 
 /**
- * deps: { token, getState(), getQr(), log (MessageLog), senders (SenderControl), send({to,text}), logout(), connect() }
+ * deps: { token, getState(), getQr(), log (MessageLog), senders (SenderControl), send({to,text[,media]}), logout(), connect() }
  * The page is served with the token filled in (it is only reachable from this laptop), so nobody types it.
  * Everything under /api and /send still needs X-Bridge-Token, which is how the Python API calls /send.
  */
 function createServer(deps) {
   const app = express();
   app.disable('x-powered-by');
+  app.use('/send', express.json({ limit: '5mb' }));   // a chart or PDF travels here as base64; every other route stays small
   app.use(express.json({ limit: '64kb' }));
   // Only this laptop: blocks other websites that try to reach the bridge through a tricked hostname (DNS rebinding).
   app.use((req, res, next) => (LOCAL_HOST.test(req.headers.host || '') ? next() : res.status(403).send('local access only')));
@@ -61,10 +62,16 @@ function createServer(deps) {
 
   app.post('/send', guard, async (req, res) => {
     if (deps.getState().state !== 'ready') return res.status(503).json({ error: 'WhatsApp is not linked yet (open the bridge page and scan the QR)' });
-    const { to, text } = req.body || {};
-    if (!to || !text) return res.status(400).json({ error: 'to and text are required' });
+    const { to, text, media } = req.body || {};
+    if (!to || (!text && !media)) return res.status(400).json({ error: 'to and text are required' });
+    let file;
+    if (media) {
+      const chk = checkOutMedia(media);
+      if (!chk.ok) return res.status(400).json({ error: chk.error });
+      file = chk.media;
+    }
     try {
-      const id = await deps.send({ to, text: String(text).slice(0, 4096) });
+      const id = await deps.send(file ? { to, text: String(text || '').slice(0, 1000), media: file } : { to, text: String(text).slice(0, 4096) });
       res.json({ id });
     } catch (e) {
       res.status(e.status || 502).json({ error: String(e.message || 'send failed').slice(0, 200) });

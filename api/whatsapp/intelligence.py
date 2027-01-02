@@ -25,9 +25,11 @@ from kplib.assistant import CROP_MR, CROP_WORDS, MANDI_WORDS, Assistant
 from kplib.log import log_event
 
 from .config import EN, MR
+from .reports import OutFile, Reply, chart_png, report_pdf, slug
 from .store import iso
 
 MAX_REPLY = 1500
+MAX_REPORT = 2400
 CROPS_MR_EXTRA = {"कापसा": "Cotton", "तुरी": "Tur (Arhar)", "हरभऱ्या": "Gram (Chana)", "चना": "Gram (Chana)"}
 MANDI_MR = {"Achalpur": "अचलपूर", "Akola": "अकोला", "Amravati": "अमरावती", "Daryapur": "दर्यापूर",
             "Washim": "वाशिम", "Yavatmal": "यवतमाळ"}
@@ -44,6 +46,9 @@ SELL_WORDS = ["wait", "waiting", "versus", " vs ", "revenue", "income", "sell to
               "विक्री केल्य", "आज विकू"]
 COMPARE_WORDS = ["nearby", "compare mandi", "other mandi", "mandi prices", "इतर बाजार", "जवळच्या", "तुलना"]
 EXPLAIN_WORDS = ["explain", "market change", "what changed", "बदल समज", "समजाव"]
+PDF_WORDS = ["pdf", "पीडीएफ"]
+CHART_WORDS = ["chart", "graph", "diagram", "picture", "photo", "image", "plot", "ग्राफ", "चार्ट", "आलेख", "फोटो", "चित्र"]
+REPORT_WORDS = ["report", "all information", "all info", "full info", "everything", "सर्व माहिती", "पूर्ण माहिती", "अहवाल"]
 
 
 def _t(lang, en, mr):
@@ -149,7 +154,9 @@ class IntelligenceService:
             log_event("intelligence error", level=40, error=type(e).__name__)
             body = _t(lang, "Sorry, I could not look that up right now. Please try again in a little while.",
                       "क्षमा करा, सध्या ही माहिती शोधता आली नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.")
-        return body[:MAX_REPLY]
+        files = getattr(body, "files", ())
+        text = str(body)[:(getattr(body, "limit", 0) or MAX_REPLY)]
+        return Reply(text, files) if files else text
 
     def _respond(self, farmer, text, lang, now):
         q = " ".join((text or "").lower().split())
@@ -163,7 +170,10 @@ class IntelligenceService:
         out = self._command(farmer, q, lang, now)
         if out is None:
             out = self._question(farmer, q, lang)
-        return f"{welcome}\n\n{out}" if welcome else out
+        if not welcome:
+            return out
+        joined = f"{welcome}\n\n{out}"
+        return Reply(joined, out.files, getattr(out, "limit", 0)) if getattr(out, "files", ()) else joined
 
     # ---- commands -----------------------------------------------------
     def _welcome(self, lang):
@@ -176,10 +186,12 @@ class IntelligenceService:
     def _menu(self, lang):
         return _t(lang,
                   "Ask, for example:\n• cotton price in Achalpur\n• best mandi for soybean\n• cotton forecast Akola\n"
-                  "• sell today or wait cotton Akola\n\nCommands: MENU, HELP, LANGUAGE, PROFILE, ALERTS, STOP\n"
+                  "• sell today or wait cotton Akola\n• cotton price chart Akola (a picture)\n• cotton pdf (a PDF report)\n"
+                  "• full report cotton Akola\n\nCommands: MENU, HELP, LANGUAGE, PROFILE, ALERTS, STOP\n"
                   "Set up: CROP cotton, MANDI akola, QTY 10",
                   "उदाहरणार्थ विचारा:\n• अचलपूर कापूस भाव\n• सोयाबीनसाठी सर्वोत्तम बाजार\n• अकोला कापूस अंदाज\n"
-                  "• कापूस अकोला आज विकू की थांबू\n\nआदेश: MENU, HELP, LANGUAGE, PROFILE, ALERTS, STOP\n"
+                  "• कापूस अकोला आज विकू की थांबू\n• अकोला कापूस भाव चार्ट (चित्र)\n• कापूस pdf (PDF अहवाल)\n"
+                  "• कापूस अकोला पूर्ण माहिती\n\nआदेश: MENU, HELP, LANGUAGE, PROFILE, ALERTS, STOP\n"
                   "सेटअप: पीक कापूस, बाजार अकोला, प्रमाण 10")
 
     def _command(self, farmer, q, lang, now):
@@ -305,6 +317,12 @@ class IntelligenceService:
                             f"Try: {_name_crop(crop, lang) if crop else 'cotton'} price akola",
                       f"{place} साठी भावाची माहिती माझ्याकडे नाही. उपलब्ध बाजार: {names}. "
                       f"असे विचारा: अकोला कापूस भाव")
+        if any(w in q for w in PDF_WORDS):
+            return self._file_reply(b, "pdf", crop, mandi, lang)
+        if any(w in q for w in CHART_WORDS):
+            return self._file_reply(b, "chart", crop, mandi, lang)
+        if any(w in q for w in REPORT_WORDS):
+            return self._full_text(b, crop, mandi, lang)
         if any(w in f" {q} " for w in SELL_WORDS):
             return self._sell(b, farmer, q, crop, mandi, lang)
         if any(w in q for w in COMPARE_WORDS):
@@ -450,6 +468,89 @@ class IntelligenceService:
                                 "टीप: मागील चाचण्यांत हे मॉडेल 'भाव तसाच राहील' या साध्या अंदाजापेक्षा चांगले ठरले नाही."))
         lines += self._source_lines(b, lang, d)
         return "\n".join(lines)
+
+    # ---- pictures, PDFs and the full summary ---------------------------
+    def _p7(self, b, crop, mandi):
+        """The 7-day estimate for the picture or PDF (None when there is not enough history: nothing is guessed)."""
+        if not (crop and mandi):
+            return None
+        s = self._series(b, crop, mandi)
+        if s.empty:
+            return None
+        fc = self._forecasts(b, crop, mandi, s)
+        return fc["points"].get(7) if fc["status"] == "ok" else None
+
+    def _file_reply(self, b, kind, crop, mandi, lang):
+        n = self._need(crop, None, lang, need_mandi=False)
+        if n:
+            return n
+        q = finance.latest_quotes(b.prices, crop)
+        if q.empty:
+            return _t(lang, f"I do not have price data for {crop}.", f"{_name_crop(crop, MR)} चा भाव माझ्याकडे नाही.")
+        if mandi and q[q["market"] == mandi].empty:
+            mandi = None
+        d = pd.to_datetime(q["date"]).max().date().isoformat()
+        p7 = self._p7(b, crop, mandi)
+        where = _name_mandi(mandi, lang) if mandi else _t(lang, "all mandis", "सर्व बाजार")
+        try:
+            if kind == "pdf":
+                data = report_pdf(b, crop, mandi, p7)
+                f = OutFile(f"krishipulse-{slug(crop, mandi)}-report.pdf", "application/pdf", data)
+            else:
+                data = chart_png(b, crop, mandi, 30, p7)
+                f = OutFile(f"krishipulse-{slug(crop, mandi)}-chart.png", "image/png", data)
+        except Exception as e:  # no matplotlib, or a drawing problem: say so and still give the numbers
+            log_event("report render failed", level=40, error=type(e).__name__, kind=kind)
+            fallback = self._price(b, crop, mandi, lang) if mandi else self._compare(b, crop, lang)
+            return fallback + "\n" + _t(lang, "⚠️ I could not make the picture or PDF right now, so here are the numbers.",
+                                        "⚠️ सध्या चित्र किंवा PDF तयार करता आले नाही, म्हणून आकडे देत आहे.")
+        if kind == "pdf":
+            head = _t(lang, f"📄 KrishiPulse report: {_name_crop(crop, lang)} - {where}. The PDF is in English.",
+                      f"📄 KrishiPulse अहवाल: {_name_crop(crop, lang)} - {where}. PDF इंग्रजीत आहे.")
+        else:
+            head = _t(lang, f"📈 {_name_crop(crop, lang)} - {where}: modal price, last 30 days.",
+                      f"📈 {_name_crop(crop, lang)} - {where}: सर्वसाधारण भाव, गेले ३० दिवस.")
+        if mandi:
+            sr = self._series(b, crop, mandi)
+            head += "\n" + _t(lang, f"Latest: {_inr(sr.iloc[-1])} per quintal ({sr.index[-1].date().isoformat()}).",
+                              f"ताजा भाव: {_inr(sr.iloc[-1])} प्रति क्विंटल ({sr.index[-1].date().isoformat()}).")
+        text = head + "\n" + "\n".join(self._source_lines(b, lang, d))
+        return Reply(text, [f])
+
+    def _full_text(self, b, crop, mandi, lang):
+        """Everything KrishiPulse knows about one crop, in one message. Every number is from the data bundle."""
+        n = self._need(crop, None, lang, need_mandi=False)
+        if n:
+            return n
+        q = finance.latest_quotes(b.prices, crop).sort_values("modal_price", ascending=False)
+        if q.empty:
+            return _t(lang, f"I do not have price data for {crop}.", f"{_name_crop(crop, MR)} चा भाव माझ्याकडे नाही.")
+        d = pd.to_datetime(q["date"]).max().date().isoformat()
+        lines = [_t(lang, f"🌱 KrishiPulse - {_name_crop(crop, lang)}: full report", f"🌱 KrishiPulse - {_name_crop(crop, lang)}: पूर्ण माहिती")]
+        row = q[q["market"] == mandi] if mandi else q.iloc[0:0]
+        if not row.empty:
+            r = row.iloc[0]
+            lines.append(_t(lang, f"\n📍 {_name_mandi(mandi, lang)} today", f"\n📍 {_name_mandi(mandi, lang)} आज"))
+            lines.append(_t(lang, f"Modal price: {_inr(r['modal_price'])} per quintal", f"सर्वसाधारण भाव: {_inr(r['modal_price'])} प्रति क्विंटल"))
+            if pd.notna(r.get("min_price")) and pd.notna(r.get("max_price")):
+                lines.append(_t(lang, f"Min-Max: {_inr(r['min_price'])} - {_inr(r['max_price'])}", f"किमान-कमाल: {_inr(r['min_price'])} - {_inr(r['max_price'])}"))
+            p7 = self._p7(b, crop, mandi)
+            if p7:
+                rng = (f" ({_inr(p7['lo'])} - {_inr(p7['hi'])})" if p7["lo"] is not None else "")
+                lines.append(_t(lang, f"7-day estimate: {_inr(p7['yhat'])}{rng} - an estimate, not a price",
+                                f"७ दिवसांचा अंदाज: {_inr(p7['yhat'])}{rng} - अंदाज आहे, भाव नाही"))
+            else:
+                lines.append(_t(lang, "7-day estimate: not enough history, so I will not guess", "७ दिवसांचा अंदाज: पुरेशी माहिती नाही, म्हणून अंदाज देत नाही"))
+        top = q.iloc[0]
+        lines.append(_t(lang, f"\n🏆 Best price today: {_name_mandi(top['market'], lang)} {_inr(top['modal_price'])}",
+                        f"\n🏆 आजचा सर्वोत्तम भाव: {_name_mandi(top['market'], lang)} {_inr(top['modal_price'])}"))
+        lines.append(_t(lang, "All mandis (per quintal):", "सर्व बाजार (प्रति क्विंटल):"))
+        lines += [f"• {_name_mandi(r.market, lang)}: {_inr(r.modal_price)}" for r in q.itertuples()]
+        lines.append(_t(lang, "\nCosts (transport etc.) are not included.", "\nवाहतूक इ. खर्च धरलेला नाही."))
+        lines += self._source_lines(b, lang, d)
+        lines.append(_t(lang, f"For a picture send: {crop.split()[0].lower()} price chart. For a PDF send: {crop.split()[0].lower()} pdf",
+                        "चित्रासाठी पाठवा: कापूस भाव चार्ट. PDF साठी: कापूस pdf"))
+        return Reply("\n".join(lines), limit=MAX_REPORT)
 
     def _sell(self, b, farmer, q, crop, mandi, lang):
         n = self._need(crop, mandi, lang)

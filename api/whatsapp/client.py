@@ -141,12 +141,23 @@ class BridgeClient:
         to = str(payload.get("to") or "")
         if not body or not to:
             return SendResult(False, error="bridge can only send text", attempts=0)
+        return self._post({"to": to, "text": body[:4096]})
+
+    def send_file(self, to: str, f, caption: str = "") -> SendResult:
+        """A chart picture or a PDF (api/whatsapp/reports.OutFile). The file is sent once and never stored."""
+        import base64
+        if not to or not f or not getattr(f, "data", None):
+            return SendResult(False, error="nothing to send", attempts=0)
+        media = {"mime": f.mime, "filename": f.name, "data": base64.b64encode(f.data).decode("ascii")}
+        return self._post({"to": str(to), "text": (caption or "")[:1000], "media": media})
+
+    def _post(self, body: dict) -> SendResult:
         url = self.s.bridge_url.rstrip("/") + "/send"
         headers = {"X-Bridge-Token": self.s.bridge_token, "Content-Type": "application/json"}
         last = SendResult(False, error="not attempted")
         for attempt in range(1, self.s.max_retries + 1):
             try:
-                r = self.session.post(url, json={"to": to, "text": body[:4096]}, headers=headers,
+                r = self.session.post(url, json=body, headers=headers,
                                       timeout=max(self.s.timeout_s, 60.0))  # the bridge paces sends on purpose
             except Exception as e:
                 last = SendResult(False, error=type(e).__name__, retryable=True, attempts=attempt)
@@ -180,6 +191,9 @@ class DryRunClient:
     """Used when WA_LIVE_SEND is off: nothing leaves the machine and nothing is marked as sent."""
 
     def send(self, payload: dict) -> SendResult:
+        return SendResult(True, wamid=None, attempts=0, dry_run=True)
+
+    def send_file(self, to: str, f, caption: str = "") -> SendResult:
         return SendResult(True, wamid=None, attempts=0, dry_run=True)
 
     def download_media(self, media_id: str):

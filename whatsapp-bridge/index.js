@@ -14,7 +14,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const QRCode = require('qrcode');
-const { Client, LocalAuth } = require('whatsapp-web.js');
+const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 const {
   toChatId, parseAllowlist, isPersonalChat, makeQueue, jitter, maskPhone, MessageLog, digits,
   AllowStore, PendingSenders, SenderControl, classifyMedia,
@@ -186,7 +186,7 @@ async function onMessage(msg) {
 const senders = new SenderControl(allowed, pending, deliverInbound);
 
 // One reply at a time, with a random pause, and a short "typing..." like a person.
-const enqueue = makeQueue(async ({ to, text }) => {
+const enqueue = makeQueue(async ({ to, text, media }) => {
   const d = digits(to);
   const chatId = chatIds.get(d) || toChatId(to);
   if (!chatId) throw Object.assign(new Error('bad number'), { status: 400 });
@@ -196,9 +196,13 @@ const enqueue = makeQueue(async ({ to, text }) => {
   const chat = await client.getChatById(chatId);
   try { await chat.sendStateTyping(); } catch (_) { /* cosmetic */ }
   await new Promise((r) => setTimeout(r, jitter(800, 2200)));
-  const sent = await client.sendMessage(chatId, text);
+  const pdf = media && media.mime === 'application/pdf';
+  const sent = media
+    ? await client.sendMessage(chatId, new MessageMedia(media.mime, media.data, media.filename),
+      { caption: text || undefined, sendMediaAsDocument: pdf })
+    : await client.sendMessage(chatId, text);
   try { await chat.clearState(); } catch (_) { /* cosmetic */ }
-  log.add('out', d, text);   // same key as the incoming message, so both sit in one conversation
+  log.add('out', d, media ? `${pdf ? '[file]' : '[photo]'} ${text || ''}`.trim() : text);   // same key as the incoming message, so both sit in one conversation
   return sent.id._serialized;
 }, () => jitter(MIN_GAP, MAX_GAP));
 

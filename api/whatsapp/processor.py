@@ -139,6 +139,27 @@ class Processor:
         body = self.media.read(att, caption, lang) if self.media is not None else TEXTS["media_off"][lang]
         return self._deliver(farmer, msg.wamid, body, "reply", decision, now)
 
+    def _send(self, phone: str, payload: dict, body, decision):
+        """Send the reply text. A reply that carries a chart or PDF goes out as the file with the text as its caption
+        (bridge mode only); if that fails the plain text is sent instead, so the farmer always gets the answer.
+        Returns (result, number of files sent). The files are not stored anywhere."""
+        files = getattr(body, "files", ())
+        can_file = bool(files) and hasattr(self.client, "send_file") and decision.category != "template"
+        if not can_file:
+            return self.client.send(payload), 0
+        captioned = len(str(body)) <= 900          # a long text is sent as text first and the files follow without a caption
+        res, done = None, 0
+        if captioned:
+            res = self.client.send_file(phone, files[0], str(body))
+            done = 1 if res.ok else 0
+        if res is None or not res.ok:
+            res = self.client.send(payload)
+        if res.ok and not res.dry_run:
+            for f in files[done:]:
+                extra = self.client.send_file(phone, f, "")     # best effort: the text has already been delivered
+                done += 1 if extra.ok else 0
+        return res, done
+
     def _finish(self, wamid: str, status: str, now: datetime, error: str = ""):
         self.store.set_inbound(wamid, status=status, processed_at=iso(now), error=error)
 
@@ -187,11 +208,12 @@ class Processor:
             payload = wa.template_payload(phone, self.s.template_name, self.s.template_lang, [body])
         else:
             payload = wa.text_payload(phone, body)
-        oid = self.store.create_outbound(fid, kind, body, {"type": "text"}, decision.category, S.PENDING, now,
-                                         in_reply_to)
+        files = getattr(body, "files", ())
+        oid = self.store.create_outbound(fid, kind, str(body), {"type": "text", **({"files": [f.name for f in files]} if files else {})},
+                                         decision.category, S.PENDING, now, in_reply_to)
         if oid is None:
             return S.DUPLICATE  # a reply to this message already exists: never answer twice
-        res = self.client.send(payload)
+        res, sent_files = self._send(phone, payload, body, decision)
         if res.dry_run:
             self.store.update_outbound(oid, status=S.DRY_RUN)
             if in_reply_to:

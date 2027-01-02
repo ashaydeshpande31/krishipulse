@@ -209,4 +209,19 @@ function classifyMedia(m, maxBytes) {
   return { mime, data: m.data, filename: String(m.filename || '').slice(0, 120) };
 }
 
-module.exports = { classifyMedia, AllowStore, PendingSenders, SenderControl, digits, toChatId, parseAllowlist, isPersonalChat, isAllowed, shouldHandle, tokenOk, makeQueue, jitter, maskPhone, contactKey, MessageLog };
+const OUT_MIME = { 'image/png': 'png', 'image/jpeg': 'jpg', 'application/pdf': 'pdf' };
+const MAX_OUT_BYTES = 3 * 1024 * 1024;
+/** Check a picture or PDF that the API wants to send out. Returns { ok, media } or { ok: false, error }. */
+function checkOutMedia(m, maxBytes = MAX_OUT_BYTES) {
+  if (!m || typeof m !== 'object') return { ok: false, error: 'media must be an object' };
+  const ext = OUT_MIME[m.mime];
+  if (!ext) return { ok: false, error: 'only PNG, JPEG or PDF files can be sent' };
+  const data = typeof m.data === 'string' ? m.data.replace(/\s+/g, '') : '';
+  if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return { ok: false, error: 'media data must be base64' };
+  if (Math.floor((data.length * 3) / 4) > maxBytes) return { ok: false, error: 'file is too big to send' };
+  const base = String(m.filename || '').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80);
+  const filename = base && /\.[A-Za-z0-9]{2,4}$/.test(base) ? base : `krishipulse.${ext}`;
+  return { ok: true, media: { mime: m.mime, data, filename } };
+}
+
+module.exports = { checkOutMedia, classifyMedia, AllowStore, PendingSenders, SenderControl, digits, toChatId, parseAllowlist, isPersonalChat, isAllowed, shouldHandle, tokenOk, makeQueue, jitter, maskPhone, contactKey, MessageLog };

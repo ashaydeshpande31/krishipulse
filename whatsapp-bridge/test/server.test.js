@@ -133,3 +133,17 @@ test('logout and connect answer at once and run in the background', async () => 
     assert.deepStrictEqual(ran.sort(), ['connect', 'logout']);
   } finally { s.server.close(); }
 });
+
+test('send accepts a chart or PDF with a caption, and refuses anything else', async () => {
+  const s = await start();
+  const data = Buffer.from('%PDF-1.4 test').toString('base64');
+  try {
+    const ok = await fetch(s.base() + '/send', { method: 'POST', headers: H, body: JSON.stringify({ to: '919876543210', text: 'your report', media: { mime: 'application/pdf', data, filename: 'r.pdf' } }) });
+    assert.strictEqual(ok.status, 200);
+    assert.deepStrictEqual(s.sent, [{ to: '919876543210', text: 'your report', media: { mime: 'application/pdf', data, filename: 'r.pdf' } }]);
+    const bad = await fetch(s.base() + '/send', { method: 'POST', headers: H, body: JSON.stringify({ to: '919876543210', text: 'x', media: { mime: 'text/html', data } }) });
+    assert.strictEqual(bad.status, 400);
+    const noToken = await fetch(s.base() + '/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: '919876543210', media: { mime: 'image/png', data } }) });
+    assert.strictEqual(noToken.status, 401);
+  } finally { s.server.close(); }
+});
