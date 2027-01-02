@@ -7,6 +7,7 @@ from kplib.ui import L
 b = ui.bundle()
 p = ui.profile()
 ui.page_title("AI Assistant", "एआय सहाय्यक", "💬")
+ui.ai_orb()
 st.caption(L("Ask about prices, the best mandi, weekly change, the 7-day forecast or arrivals. Answers come only from KrishiPulse data; if data is missing, the assistant says so.",
              "भाव, सर्वोत्तम बाजार, आठवड्याचा बदल, ७ दिवसांचा अंदाज किंवा आवक याबद्दल विचारा. उत्तरे फक्त कृषीपल्स डेटावरून येतात; माहिती नसल्यास सहाय्यक तसे सांगतो."))
 st.caption(L("Text only. Voice input/output is not implemented.", "फक्त मजकूर. आवाज सुविधा अजून नाही."))

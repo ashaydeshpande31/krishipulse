@@ -9,6 +9,7 @@ import pandas as pd
 import streamlit as st
 
 from . import data as _data
+from . import premium
 from . import profile as prof
 from .data import Bundle, load_bundle
 from .weather import WeatherClient
@@ -153,6 +154,7 @@ label:has(input:focus-visible) {outline: 3px solid var(--kp-focus); outline-offs
 def inject_css():
     """Inject the design system once per run (called from main.py)."""
     st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(premium.CSS, unsafe_allow_html=True)   # premium look layered on top; content and widgets are unchanged
 
 
 def lang() -> str:
@@ -240,7 +242,7 @@ def hero(name: str, promise: str, kpis, chips_html: str = "", icon: str = ""):
     """Gradient banner with the app name, a one-line promise and KPI tiles (label, value, sub)."""
     ic = f'<span aria-hidden="true">{html.escape(icon)}</span> ' if icon else ""
     tiles = "".join(kpi_html(lb, v, s) for lb, v, s in kpis)
-    _md(f'<section class="kp-hero" aria-label="{html.escape(name)}"><div class="kp-hero-name">{ic}{html.escape(name)}</div>'
+    _md(f'<section class="kp-hero" aria-label="{html.escape(name)}">{premium.hero_crops()}<div class="kp-hero-name">{ic}{html.escape(name)}</div>'
         f'<div class="kp-hero-promise">{html.escape(promise)}</div>{chips_html}<div class="kp-kpis">{tiles}</div></section>')
 
 
@@ -440,6 +442,21 @@ def data_banner(b: Bundle):
 
 def page_title(en: str, mr: str, icon: str = ""):
     st.title(f"{icon} {L(en, mr)}".strip())
+    _md(premium.scene(icon))   # decorative crop strip under every page title
+
+
+def ai_orb():
+    """Header of the AI Assistant page (decorative; the page text and widgets are unchanged)."""
+    _md(premium.ai_orb(L("KrishiPulse AI", "कृषीपल्स एआय"),
+                       L("Your mandi companion: ask in English or Marathi and get answers from KrishiPulse data only.",
+                         "तुमचा बाजार सोबती: मराठी किंवा इंग्रजीत विचारा, उत्तरे फक्त कृषीपल्स डेटावरून."),
+                       L("Online · data-grounded", "ऑनलाइन · डेटावर आधारित")))
+
+
+def footer():
+    _md(premium.footer(L("Mandi prices and decisions for farmers", "शेतकऱ्यांसाठी बाजारभाव व निर्णय"),
+                       L("Forecasts are estimates, not guarantees. Open source, MIT licence.",
+                         "अंदाज हे अंदाज आहेत, हमी नाही. ओपन सोर्स, MIT परवाना.")))
 
 
 def empty_state(en: str, mr: str):

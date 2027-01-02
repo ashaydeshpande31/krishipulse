@@ -10,7 +10,7 @@ st.set_page_config(page_title="KrishiPulse", page_icon="🌾", layout="wide")
 ui.inject_css()
 # Language switch first (CSS puts the sidebar content above the page list), then the brand line.
 lang = st.sidebar.radio("Language / भाषा", ui.LANGS, key="kp_lang", horizontal=True)
-st.sidebar.markdown('<div class="kp-brand">🌾 KrishiPulse</div>'
+st.sidebar.markdown('<div class="kp-brand"><span class="kp-logo" aria-hidden="true">🌾</span><span>KrishiPulse</span></div>'
                     f'<div class="kp-brand-sub">{ui.L("Mandi prices and decisions for farmers", "शेतकऱ्यांसाठी बाजारभाव व निर्णय")}</div>',
                     unsafe_allow_html=True)
 
@@ -30,3 +30,4 @@ pages = [st.Page(path, title=(mr if lang == ui.MR else en), icon=icon, url_path=
 nav = st.navigation(pages)
 ui.tour_sidebar_hint()
 nav.run()
+ui.footer()
