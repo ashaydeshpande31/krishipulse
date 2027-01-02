@@ -25,16 +25,38 @@ Built on **Databricks** and developed with **IBM Bob** for the Databricks User G
 |---|---|---|
 | ![forecast](docs/screenshots/kp-forecast.png) | ![navigator in Marathi](docs/screenshots/kp-navigator-marathi.png) | ![phone](docs/screenshots/kp-mobile-simulator.png) |
 
-### WhatsApp assistant (runs on your own computer)
-A farmer asks on WhatsApp ("cotton price Akola", "chart", "pdf report") and gets the latest price, a 7-day estimate, a price **chart image**, or a one-page **PDF report**, in English or Marathi. A Databricks App cannot hold a WhatsApp link, so the hosted demo shows a **simulation**; the real thing runs locally with 2 commands:
+### 📲 The WhatsApp AI agent (our main feature)
+
+A farmer does not need to open an app. They just message KrishiPulse on WhatsApp, in **English or Marathi**, and the agent replies like a helpful mandi expert:
+
+| The farmer sends | The agent replies with |
+|---|---|
+| `cotton price akola` | Latest modal price, 7-day estimate and a plain suggestion (wait / hold / sell soon) |
+| `best mandi for soybean` | Mandis ranked by price, with nearby comparison |
+| `sell today or wait cotton akola` | Sell-now vs wait comparison with a range, and what costs are still unknown |
+| `cotton price chart akola` | A **price chart image** (30 days, with the 7-day estimate) |
+| `cotton pdf` | A one-page **PDF report**: key numbers, 60-day chart of all mandis, table and a "please note" block |
+| `full report cotton akola` | Everything in one message: price, forecast, suggestion, mandi comparison |
+| A **photo** (leaf, pest, rate board, receipt) | What is visible, possible causes, and a "see your Krishi officer" note. It reads rate boards as written and gives no pesticide doses |
+| A **PDF** (rate list, notice, scheme) | The 3 to 5 most useful points |
+| `when should I sow groundnut` | A short general answer, labelled as AI guidance and not mandi data |
+| `कापूस अकोला भाव`, `कापूस pdf` | The same in Marathi |
+| `alerts`, `summary`, `profile`, `language`, `stop` | Price alerts, a daily summary, saved crops and mandis, language switch, unsubscribe |
+
+It also understands typos, remembers the last crop and mandi you named for 30 minutes (ask `price akola`, it asks "Which crop?", reply `cotton` and it answers), says so when it does not know a place, and gives a helpful menu when it cannot understand.
+
+**Safe by design:** it protects the free messaging allowance (a daily cap, then it queues instead of sending), shows phone numbers only masked, never writes photos or PDFs to disk, and every price reply says the data is synthetic. Prices, forecasts and sell/wait answers always come from KrishiPulse data, never from the AI model.
+
+**Run it yourself (2 commands).** A Databricks App cannot hold a WhatsApp link, so the hosted demo shows a simulation and the real agent runs on your computer. Python 3.10+ and [Node.js 18+](https://nodejs.org) are needed:
 
 ```
 python -m pip install -r requirements-whatsapp.txt
 python scripts/run_whatsapp.py --app
 ```
 
-Then open http://127.0.0.1:3001 and scan the QR with a **spare** WhatsApp number. Full steps: [Run the real WhatsApp assistant on your own computer](#run-the-real-whatsapp-assistant-on-your-own-computer-2-commands) and [`docs/WHATSAPP_SETUP.md`](docs/WHATSAPP_SETUP.md).
-It was tested with a mocked Meta API and tried through an unofficial QR link; it is **not** an official WhatsApp Business deployment. The QR mode uses WhatsApp Web automation, which WhatsApp's terms do not allow, so use a spare number, keep approvals on, and never message people who did not write first.
+Open http://127.0.0.1:3001, scan the QR with a **spare** WhatsApp number (WhatsApp > Linked devices), approve your own number on the page, and send the messages in the table above. Photo/PDF reading and open farming questions need one optional key (`GEMINI_API_KEY`, see [docs/WHATSAPP_MEDIA.md](docs/WHATSAPP_MEDIA.md)); everything else works without it. Step-by-step and a screenshot script: [docs/WHATSAPP_DEMO_QUESTIONS.md](docs/WHATSAPP_DEMO_QUESTIONS.md).
+
+It was built and tested with a mocked Meta API and tried through an unofficial QR link; it is **not** an official WhatsApp Business deployment. The QR mode automates WhatsApp Web, which WhatsApp's terms do not allow, so use a spare number, keep approvals on, and never message people who did not write first.
 
 ![sample WhatsApp chart](docs/screenshots/whatsapp-chart-sample.png)
 
