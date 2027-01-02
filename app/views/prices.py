@@ -27,7 +27,9 @@ show = q.rename(columns={"market": L("Mandi", "बाजार"), "date": L("Pri
                          "min_price": L("Min", "किमान"), "modal_price": L("Modal", "सर्वसाधारण"), "max_price": L("Max", "कमाल")})
 show[L("Mandi", "बाजार")] = show[L("Mandi", "बाजार")].map(ui.mandi_name)
 show[L("Price date", "भावाची तारीख")] = pd.to_datetime(show[L("Price date", "भावाची तारीख")]).dt.date
-st.dataframe(show, hide_index=True, width="stretch")
+NUM = st.column_config.NumberColumn(format="localized", alignment="right")
+st.dataframe(show, hide_index=True, width="stretch",
+             column_config={L("Min", "किमान"): NUM, L("Modal", "सर्वसाधारण"): NUM, L("Max", "कमाल"): NUM})
 ui.csv_button(show, "Download prices (CSV)", "भाव डाउनलोड करा (CSV)", f"prices_{crop}.csv", "dl_prices")
 
 c1, c2 = st.columns(2)

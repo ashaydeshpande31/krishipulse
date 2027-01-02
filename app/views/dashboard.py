@@ -97,7 +97,7 @@ else:
     h = h[h["date"] >= h["date"].max() - pd.Timedelta(days=60)].copy()
     h["series"] = h["commodity"].map(ui.crop_name) + " · " + h["market"].map(ui.mandi_name)
     ui.chart(alt.Chart(h).mark_line(strokeWidth=2.5).encode(x=alt.X("date:T", title=None), y=alt.Y("modal_price:Q", title="₹ / " + L("quintal", "क्विंटल"), scale=alt.Scale(zero=False)),
-                                                            color=alt.Color("series:N", title=None)).properties(height=280),
+                                                            color=alt.Color("series:N", title=None)).properties(height=320),
              L("Line chart of modal prices for your crops and mandis over the last 60 days.", "तुमच्या पिकांच्या व बाजारांच्या गेल्या ६० दिवसांच्या सर्वसाधारण भावाचा रेषा आलेख."))
 
     ui.section_header("Forecast summary", "अंदाज सारांश", "🔮")
@@ -114,7 +114,7 @@ if q.empty:
 else:
     q = q.assign(mandi=q["market"].map(ui.mandi_name))
     ui.chart(alt.Chart(q).mark_bar(color=ui.GREEN, cornerRadiusTopLeft=5, cornerRadiusTopRight=5).encode(x=alt.X("mandi:N", sort="-y", title=None), y=alt.Y("modal_price:Q", scale=alt.Scale(zero=False), title="₹"),
-                                                                                                           tooltip=["mandi", "modal_price"]).properties(height=240, title=ui.crop_name(c0)),
+                                                                                                           tooltip=["mandi", "modal_price"]).properties(height=280, title=ui.crop_name(c0)),
              L("Bar chart of the latest modal price in each preferred mandi.", "प्रत्येक पसंतीच्या बाजारातील ताज्या सर्वसाधारण भावाचा स्तंभ आलेख."))
 
 w1, w2, w3 = st.columns(3)

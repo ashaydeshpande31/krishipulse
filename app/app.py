@@ -185,7 +185,13 @@ lang = (st.session_state["kp_lang"] if st.session_state.get("kp_lang") in TEXT
         else st.sidebar.radio("Language / भाषा", list(TEXT)))
 t = TEXT[lang]
 horizons = available_horizons(advisories, status)
-horizon = st.sidebar.radio(t["horizon"], horizons, format_func=lambda h: t["days"].format(h=h))
+try:  # forecast period goes in the shared top bar when this page runs inside the app shell
+    from kplib import ui as _kui
+    _slot = _kui.TOPBAR
+except Exception:
+    _slot = None
+with (_slot if _slot is not None else st.sidebar):
+    horizon = st.radio(t["horizon"], horizons, format_func=lambda h: t["days"].format(h=h), horizontal=True)
 st.title(f"🌾 {t['title']}")
 try:  # decorative crop strip; skipped when this page runs on its own without kplib
     from kplib import premium
@@ -262,12 +268,16 @@ if not pair_scores.empty:
                      hide_index=True, width="stretch")
         st.caption(t["model_note"])
 
-st.subheader(t["compare"])
+from kplib import ui as kpui
+kpui.section_header(t["compare"], t["compare"], "⚖️")
 cmp = advisories[(advisories["commodity"] == crop) & (advisories["horizon"] == horizon)][
     ["market", "last_price", "predicted_price", "change_pct", "action"]].copy()
 cmp["action"] = cmp["action"].map(lambda a: t[a])
 cmp = cmp.sort_values("predicted_price", ascending=False).round(1)
 cmp.columns = [t["mandi"], t["latest"], t["pred"].format(h=horizon), t["chg"] + " %", t["advice"]]
-st.dataframe(cmp, hide_index=True, width="stretch")
+st.dataframe(cmp, hide_index=True, width="stretch", column_config={
+    cmp.columns[1]: st.column_config.NumberColumn(format="localized", alignment="right"),
+    cmp.columns[2]: st.column_config.NumberColumn(format="localized", alignment="right"),
+    cmp.columns[3]: st.column_config.NumberColumn(format="%.1f", alignment="right")})
 
 st.caption(f"{t['disc']}  ·  Data: {source}")

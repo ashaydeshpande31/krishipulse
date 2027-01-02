@@ -15,6 +15,7 @@ from .data import Bundle, load_bundle
 from .weather import WeatherClient
 
 LANGS = ["English", "मराठी"]
+TOPBAR = None  # set by main.py each run: the top-bar container that pages can add controls to
 MR = "मराठी"
 
 # Chart palette shared by every page (readable on dark and light backgrounds).
@@ -35,7 +36,7 @@ html, body, .stApp, .stMarkdown, [data-testid="stSidebar"], button, input, texta
   font-family: "Inter", "Segoe UI", "Noto Sans", "Noto Sans Devanagari", "Nirmala UI", system-ui,
                -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
 }
-.block-container, [data-testid="stMainBlockContainer"] {padding-top: 4.5rem !important; padding-bottom: 3rem; max-width: 1200px;}
+.block-container, [data-testid="stMainBlockContainer"] {padding-top: 3.5rem !important; padding-bottom: 3rem; max-width: 1200px;}
 h1 {font-weight: 800; letter-spacing: -0.02em;}
 h1, h2, h3 {letter-spacing: -0.01em;}
 [data-testid="stMetricValue"] {font-size: 1.55rem; font-weight: 700;}
@@ -167,6 +168,22 @@ def k(name: str) -> str:
     return f"{name}_{lang()}"
 
 
+LOGO_SVG = (
+    '<svg viewBox="0 0 48 48" width="30" height="30" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="KrishiPulse logo">'
+    '<path d="M24 41V20" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/>'
+    '<path d="M24 24C24 15 17 10 9 10c0 9 6 15 15 14z" fill="#fff"/>'
+    '<path d="M24 19c0-8 6-13 15-13 0 8-6 14-15 13z" fill="#fff" fill-opacity=".85"/>'
+    '<path d="M5 37h9l3-6 4 10 4-13 3 9h4l2-3h9" stroke="#f5c451" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>')
+
+
+def brand_html() -> str:
+    """Sidebar brand block: logo mark, wordmark and a short strong tagline."""
+    tag = html.escape(L("Prices · Forecasts · Profit", "भाव · अंदाज · नफा"))
+    return (f'<div class="kp-brand"><span class="kp-logo">{LOGO_SVG}</span>'
+            f'<span class="kp-brand-text"><span class="kp-brand-name">Krishi<b>Pulse</b></span>'
+            f'<span class="kp-tagline">{tag}</span></span></div>')
+
+
 def L(en: str, mr: str) -> str:
     return mr if lang() == MR else en
 
@@ -260,7 +277,8 @@ def chart(c, description: str = ""):
         c = c.properties(description=description)
     c = (c.configure_axis(labelFontSize=12, titleFontSize=12, gridOpacity=0.18, domainOpacity=0.45, tickOpacity=0.45)
           .configure_axisX(labelAngle=0, labelLimit=140)
-          .configure_legend(orient="bottom", title=None, labelFontSize=12)
+          .configure_legend(orient="bottom", title=None, labelFontSize=12, columns=3, labelLimit=220, symbolType="stroke")
+          .configure_bar(discreteBandSize=72)
           .configure_view(stroke=None)
           .configure_range(category=PALETTE))
     st.altair_chart(c, width="stretch")
@@ -273,8 +291,8 @@ TOUR = [
      "See the latest price in every mandi for your crop and how prices moved over the last 90 days.",
      "तुमच्या पिकासाठी प्रत्येक बाजारातील ताजा भाव व गेल्या ९० दिवसांतील भावाची हालचाल पहा."),
     ("app.py", "Price Forecast", "भाव अंदाज", "📈",
-     "Pick a crop and mandi to see the forecast, the likely range and how accurate past forecasts were. Try the 7 and 14 day options in the sidebar.",
-     "पीक व बाजार निवडा आणि अंदाज, संभाव्य श्रेणी व मागील अंदाज किती अचूक होते ते पहा. साइडबारमध्ये ७ व १४ दिवसांचे पर्याय वापरून पहा."),
+     "Pick a crop and mandi to see the forecast, the likely range and how accurate past forecasts were. Try the 7 and 14 day options in the top bar.",
+     "पीक व बाजार निवडा आणि अंदाज, संभाव्य श्रेणी व मागील अंदाज किती अचूक होते ते पहा. वरील पट्टीत ७ व १४ दिवसांचे पर्याय वापरून पहा."),
     ("views/navigator.py", "Mandi Profit Navigator", "बाजार नफा मार्गदर्शक", "🧭",
      "Enter your quantity and transport cost to compare the estimated net money across mandis. A cost you leave blank stays unknown, never zero.",
      "प्रमाण व वाहतूक खर्च भरा आणि बाजारांतील अंदाजे निव्वळ मिळकतीची तुलना करा. रिकामा ठेवलेला खर्च 'अज्ञात' राहतो, शून्य नाही."),

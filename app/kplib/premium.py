@@ -58,6 +58,25 @@ h2, h3 {color: #eafaf0;}
 .kp-logo {display: inline-flex; width: 2.5rem; height: 2.5rem; border-radius: 14px; align-items: center; justify-content: center; font-size: 1.4rem;
   background: linear-gradient(145deg, #34d399, #0f8f55 60%, #f5c451 140%); box-shadow: 0 6px 18px rgba(16,185,129,.45); animation: kp-glow 4s ease-in-out infinite;}
 
+.kp-brand {gap: .75rem; margin: .2rem 0 1.4rem; padding-bottom: 1rem; border-bottom: 1px solid var(--kp-line);}
+.kp-brand-text {display: flex; flex-direction: column; line-height: 1.15;}
+.kp-brand-name {font-size: 1.45rem; font-weight: 800; letter-spacing: -.02em; color: #f7fbf8;}
+.kp-brand-name b {color: #34d399; font-weight: 800;}
+.kp-tagline {margin-top: .25rem; white-space: nowrap; font-size: .66rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--kp-gold);}
+.kp-logo {width: 2.9rem; height: 2.9rem; flex: none;}
+[data-testid="stSidebarUserContent"] {padding-bottom: 0 !important;} [data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"] {gap: 0;}
+[data-testid="stSidebarNav"] {margin-top: -.6rem;} [data-testid="stSidebarNav"] ul {padding-top: 0;}
+
+/* ---- top bar: language + page controls ---- */
+.st-key-kp-topbar {gap: .4rem 1.6rem !important; flex-wrap: wrap; align-items: center; width: fit-content; max-width: 100%; padding: .4rem 1rem;
+  border: 1px solid var(--kp-line); border-radius: 18px; background: linear-gradient(150deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+  box-shadow: 0 6px 20px rgba(0,0,0,.28); margin-bottom: .6rem;}
+.st-key-kp-topbar [data-testid="stRadio"] {display: flex; flex-direction: row; align-items: center; gap: .8rem; width: auto;}
+.st-key-kp-topbar [data-testid="stRadio"] > label {margin: 0; min-height: 0;}
+.st-key-kp-topbar [data-testid="stRadio"] label p {font-size: .82rem; font-weight: 700; color: #b4d1c0;}
+.st-key-kp-topbar [role="radiogroup"] {gap: 1rem;}
+.st-key-kp-topbar [data-testid="stElementContainer"] {width: auto;}
+
 /* ---- glass cards ---- */
 .kp-card, [class*="st-key-kp-card"], [data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]) {
   background: linear-gradient(150deg, rgba(255,255,255,.07), rgba(255,255,255,.02)) !important;
@@ -98,7 +117,7 @@ h2, h3 {color: #eafaf0;}
 .kp-scene-crops span {font-size: 1.8rem; transform-origin: 50% 100%; animation: kp-sway 4.5s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(0,0,0,.45));}
 .kp-scene-crops span:nth-child(2) {animation-delay: -1s;} .kp-scene-crops span:nth-child(3) {animation-delay: -2s;} .kp-scene-crops span:nth-child(4) {animation-delay: -3s;}
 .kp-ticker {position: absolute; left: 5.4rem; right: 11rem; top: .95rem; overflow: hidden; white-space: nowrap; z-index: 2;
-  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 94%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 94%, transparent);}
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 92%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 92%, transparent);}
 .kp-ticker-in {display: inline-block; padding-left: 1.8rem; animation: kp-marquee 34s linear infinite; font-size: .82rem; font-weight: 700; letter-spacing: .06em; color: #f3e4b0; text-transform: uppercase;}
 .kp-ticker-in i {font-style: normal; color: var(--kp-mint); padding: 0 .9rem;}
 
@@ -170,7 +189,7 @@ h2, h3 {color: #eafaf0;}
 [data-testid="stMetric"] {transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; box-shadow: var(--kp-shadow), inset 0 2px 0 rgba(245,196,81,.55);}
 [data-testid="stMetric"]:hover {transform: translateY(-3px); border-color: rgba(245,196,81,.55);}
 [data-testid="stMetric"] div, [data-testid="stMetric"] {overflow: visible !important; text-overflow: clip !important;}
-[data-testid="stMetricValue"], [data-testid="stMetricValue"] div {white-space: normal !important; overflow-wrap: anywhere; line-height: 1.2;}
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] div, [data-testid="stMetricValue"] p {white-space: normal !important; overflow-wrap: break-word; line-height: 1.2;}
 
 /* section headings: icon in a small glass chip */
 .kp-sec {gap: .75rem !important;}
@@ -181,6 +200,24 @@ h2, h3 {color: #eafaf0;}
   transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;}
 [data-testid="stPageLink"] a:hover {transform: translateX(4px); border-color: rgba(245,196,81,.6); box-shadow: 0 8px 22px rgba(0,0,0,.35);}
 [data-testid="stSidebarNavLink"] {border-radius: 12px;}
+
+/* ---- layout polish: equal-height card rows, balanced charts, tablet stacking ---- */
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"]:has(> [data-testid="stLayoutWrapper"] > [class*="st-key-kp-card"]),
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(> [class*="st-key-kp-card"]) {height: 100%;}
+[data-testid="stColumn"] [class*="st-key-kp-card"] {height: 100%;}
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] > [data-testid="stMetric"]),
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(> [data-testid="stMetric"]),
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] > [data-testid="stMetric"] {height: 100%;}
+.kp-card {margin-top: 0;}
+[data-testid="stVegaLiteChart"], [data-testid="stArrowVegaLiteChart"] {margin-bottom: .4rem;}
+[data-testid="stCaptionContainer"] {line-height: 1.5;}
+[data-testid="stDataFrame"] {margin-bottom: .4rem;}
+@media (max-width: 900px) {
+  [data-testid="stHorizontalBlock"]:has([class*="st-key-kp-card-price"]) {flex-wrap: wrap;}
+  [data-testid="stHorizontalBlock"]:has([class*="st-key-kp-card-price"]) > [data-testid="stColumn"] {min-width: calc(50% - 1rem) !important; flex: 1 1 calc(50% - 1rem) !important;}
+  [data-testid="stHorizontalBlock"]:has([data-testid="stVegaLiteChart"], [data-testid="stArrowVegaLiteChart"]) {flex-wrap: wrap;}
+  [data-testid="stHorizontalBlock"]:has([data-testid="stVegaLiteChart"], [data-testid="stArrowVegaLiteChart"]) > [data-testid="stColumn"] {min-width: 100% !important; flex: 1 1 100% !important;}
+}
 
 /* ---- footer ---- */
 .kp-footer {position: relative; margin: 2.4rem 0 0; padding: 1.6rem 1rem 1.1rem; text-align: center; border-top: 1px solid var(--kp-line); color: #b9d8c6; font-size: .86rem;}

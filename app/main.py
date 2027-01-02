@@ -8,11 +8,12 @@ from kplib import ui
 
 st.set_page_config(page_title="KrishiPulse", page_icon="🌾", layout="wide")
 ui.inject_css()
-# Language switch first (CSS puts the sidebar content above the page list), then the brand line.
-lang = st.sidebar.radio("Language / भाषा", ui.LANGS, key="kp_lang", horizontal=True)
-st.sidebar.markdown('<div class="kp-brand"><span class="kp-logo" aria-hidden="true">🌾</span><span>KrishiPulse</span></div>'
-                    f'<div class="kp-brand-sub">{ui.L("Mandi prices and decisions for farmers", "शेतकऱ्यांसाठी बाजारभाव व निर्णय")}</div>',
-                    unsafe_allow_html=True)
+# Top bar (top-left of the page): language switch, plus page controls such as the forecast period.
+ui.TOPBAR = st.container(horizontal=True, vertical_alignment="center", key="kp-topbar")
+with ui.TOPBAR:
+    lang = st.radio("Language / भाषा", ui.LANGS, key="kp_lang", horizontal=True)
+# Brand block at the top of the sidebar, directly above the page list.
+st.sidebar.markdown(ui.brand_html(), unsafe_allow_html=True)
 
 NAV = [("views/dashboard.py", "dashboard", "Dashboard", "डॅशबोर्ड", "🏠"),
        ("views/prices.py", "prices", "Mandi Prices", "बाजारभाव", "💹"),
